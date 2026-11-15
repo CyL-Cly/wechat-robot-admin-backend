@@ -35,6 +35,7 @@ var wxAppCtl *controller.WXApp
 var aiCallbackCtl *controller.AICallback
 var pprofProxyCtl *controller.PprofProxy
 var systemPromptCtl *controller.SystemPrompt
+var codexModelsCtl *controller.CodexModels
 
 func initController() {
 	probeCtl = controller.NewProbeController()
@@ -60,6 +61,7 @@ func initController() {
 	wxAppCtl = controller.NewWXAppController()
 	pprofProxyCtl = controller.NewPprofProxyController()
 	systemPromptCtl = controller.NewSystemPromptController()
+	codexModelsCtl = controller.NewCodexModelsController()
 }
 
 func RegisterRouter(r *gin.Engine) error {
@@ -286,6 +288,12 @@ func RegisterRouter(r *gin.Engine) error {
 		globalSettings.Use(middleware.UserAuth())
 		globalSettings.GET("", middleware.UserOwnerAuth(), globalSettingsCtl.GetGlobalSettings)
 		globalSettings.POST("", middleware.UserOwnerAuth(), globalSettingsCtl.SaveGlobalSettings)
+	}
+
+	{
+		codex := api.Group("/codex")
+		codex.Use(middleware.UserAuth())
+		codex.GET("/models", middleware.UserOwnerAuth(), codexModelsCtl.ListModels)
 	}
 
 	{

@@ -184,6 +184,7 @@ func (sv *RobotManageService) DockerStartWeChatClient(ctx *gin.Context, robot *m
 			fmt.Sprintf("PPROF_PROXY_URL=http://%s:%d", serverContainerName, 9010),
 			fmt.Sprintf("THIRD_PARTY_API_KEY=%s", vars.ThirdPartyApiKey),
 			fmt.Sprintf("SLIDER_ACCESS_KEY=%s", vars.SliderAccessKey),
+			fmt.Sprintf("CODEX_BRIDGE_URL=%s", vars.CodexBridgeURL),
 		},
 	}
 

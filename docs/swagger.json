@@ -6026,6 +6026,38 @@
                     }
                 }
             }
+        },
+        "/codex/models": {
+            "get": {
+                "consumes": [
+                    "application/json"
+                ],
+                "description": "获取 Codex CLI 聊天可用的实时模型列表（来自 /v1/models，已过滤图像/视频模型）",
+                "parameters": [
+                    {
+                        "description": "机器人实例ID",
+                        "in": "query",
+                        "name": "id",
+                        "required": true,
+                        "type": "integer"
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.Response-service_CodexChatModelList"
+                        }
+                    }
+                },
+                "summary": "List Codex chat models",
+                "tags": [
+                    "Codex"
+                ]
+            }
         }
     },
     "definitions": {
@@ -7192,6 +7224,18 @@
                 },
                 "wxhb_notify_member_list": {
                     "type": "string"
+                },
+                "chat_provider": {
+                    "description": "聊天引擎: openai_compatible | codex_cli，好友/群为空则继承全局",
+                    "type": "string"
+                },
+                "reasoning_effort": {
+                    "description": "推理强度: none/minimal/low/medium/high/xhigh/max，空则跟随模型默认或继承全局",
+                    "type": "string"
+                },
+                "codex_sandbox": {
+                    "description": "Codex沙箱: read-only | workspace-write，好友/群为空则继承全局",
+                    "type": "string"
                 }
             }
         },
@@ -7315,6 +7359,18 @@
                 "tts_settings": {
                     "type": "object",
                     "additionalProperties": {}
+                },
+                "chat_provider": {
+                    "description": "聊天引擎: openai_compatible | codex_cli，好友/群为空则继承全局",
+                    "type": "string"
+                },
+                "reasoning_effort": {
+                    "description": "推理强度: none/minimal/low/medium/high/xhigh/max，空则跟随模型默认或继承全局",
+                    "type": "string"
+                },
+                "codex_sandbox": {
+                    "description": "Codex沙箱: read-only | workspace-write，好友/群为空则继承全局",
+                    "type": "string"
                 }
             }
         },
@@ -7465,6 +7521,18 @@
                     "type": "string"
                 },
                 "welcome_url": {
+                    "type": "string"
+                },
+                "chat_provider": {
+                    "description": "聊天引擎: openai_compatible | codex_cli，好友/群为空则继承全局",
+                    "type": "string"
+                },
+                "reasoning_effort": {
+                    "description": "推理强度: none/minimal/low/medium/high/xhigh/max，空则跟随模型默认或继承全局",
+                    "type": "string"
+                },
+                "codex_sandbox": {
+                    "description": "Codex沙箱: read-only | workspace-write，好友/群为空则继承全局",
                     "type": "string"
                 }
             }
@@ -10091,6 +10159,18 @@
                 },
                 "wxhb_notify_member_list": {
                     "type": "string"
+                },
+                "chat_provider": {
+                    "description": "聊天引擎: openai_compatible | codex_cli，好友/群为空则继承全局",
+                    "type": "string"
+                },
+                "reasoning_effort": {
+                    "description": "推理强度: none/minimal/low/medium/high/xhigh/max，空则跟随模型默认或继承全局",
+                    "type": "string"
+                },
+                "codex_sandbox": {
+                    "description": "Codex沙箱: read-only | workspace-write，好友/群为空则继承全局",
+                    "type": "string"
                 }
             }
         },
@@ -10146,6 +10226,18 @@
                     "additionalProperties": {}
                 },
                 "wechat_id": {
+                    "type": "string"
+                },
+                "chat_provider": {
+                    "description": "聊天引擎: openai_compatible | codex_cli，好友/群为空则继承全局",
+                    "type": "string"
+                },
+                "reasoning_effort": {
+                    "description": "推理强度: none/minimal/low/medium/high/xhigh/max，空则跟随模型默认或继承全局",
+                    "type": "string"
+                },
+                "codex_sandbox": {
+                    "description": "Codex沙箱: read-only | workspace-write，好友/群为空则继承全局",
                     "type": "string"
                 }
             }
@@ -10300,6 +10392,18 @@
                     "type": "string"
                 },
                 "welcome_url": {
+                    "type": "string"
+                },
+                "chat_provider": {
+                    "description": "聊天引擎: openai_compatible | codex_cli，好友/群为空则继承全局",
+                    "type": "string"
+                },
+                "reasoning_effort": {
+                    "description": "推理强度: none/minimal/low/medium/high/xhigh/max，空则跟随模型默认或继承全局",
+                    "type": "string"
+                },
+                "codex_sandbox": {
+                    "description": "Codex沙箱: read-only | workspace-write，好友/群为空则继承全局",
                     "type": "string"
                 }
             }
@@ -11622,6 +11726,42 @@
                     "type": "string"
                 }
             }
+        },
+        "service.CodexChatModel": {
+            "properties": {
+                "id": {
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        },
+        "service.CodexChatModelList": {
+            "properties": {
+                "default_model": {
+                    "type": "string"
+                },
+                "models": {
+                    "items": {
+                        "$ref": "#/definitions/service.CodexChatModel"
+                    },
+                    "type": "array"
+                }
+            },
+            "type": "object"
+        },
+        "dto.Response-service_CodexChatModelList": {
+            "properties": {
+                "code": {
+                    "type": "integer"
+                },
+                "data": {
+                    "$ref": "#/definitions/service.CodexChatModelList"
+                },
+                "message": {
+                    "type": "string"
+                }
+            },
+            "type": "object"
         }
     },
     "securityDefinitions": {

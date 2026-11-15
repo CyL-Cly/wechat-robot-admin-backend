@@ -52,6 +52,10 @@ func loadEnvConfig() {
 	vars.OpenAIApiKey = os.Getenv("OPENAI_API_KEY")
 	vars.ThirdPartyApiKey = os.Getenv("THIRD_PARTY_API_KEY")
 	vars.HostDataDir = os.Getenv("HOST_DATA_DIR")
+	vars.CodexBridgeURL = os.Getenv("CODEX_BRIDGE_URL")
+	if vars.CodexBridgeURL == "" {
+		vars.CodexBridgeURL = "http://172.17.0.1:18100"
+	}
 	vars.SliderAccessKey = os.Getenv("SLIDER_ACCESS_KEY")
 
 	// mysql

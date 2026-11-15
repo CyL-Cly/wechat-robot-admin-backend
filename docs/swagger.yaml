@@ -720,6 +720,8 @@ definitions:
     properties:
       chat_ai_enabled:
         type: boolean
+      chat_provider:
+        type: string
       chat_ai_trigger:
         type: string
       chat_api_key:
@@ -727,6 +729,10 @@ definitions:
       chat_base_url:
         type: string
       chat_model:
+        type: string
+      reasoning_effort:
+        type: string
+      codex_sandbox:
         type: string
       chat_prompt:
         type: string
@@ -867,11 +873,17 @@ definitions:
     properties:
       chat_ai_enabled:
         type: boolean
+      chat_provider:
+        type: string
       chat_api_key:
         type: string
       chat_base_url:
         type: string
       chat_model:
+        type: string
+      reasoning_effort:
+        type: string
+      codex_sandbox:
         type: string
       chat_prompt:
         type: string
@@ -898,6 +910,8 @@ definitions:
     properties:
       chat_ai_enabled:
         type: boolean
+      chat_provider:
+        type: string
       chat_ai_trigger:
         type: string
       chat_api_key:
@@ -905,6 +919,10 @@ definitions:
       chat_base_url:
         type: string
       chat_model:
+        type: string
+      reasoning_effort:
+        type: string
+      codex_sandbox:
         type: string
       chat_prompt:
         type: string
@@ -2654,6 +2672,8 @@ definitions:
     properties:
       chat_ai_enabled:
         type: boolean
+      chat_provider:
+        type: string
       chat_ai_trigger:
         type: string
       chat_api_key:
@@ -2661,6 +2681,10 @@ definitions:
       chat_base_url:
         type: string
       chat_model:
+        type: string
+      reasoning_effort:
+        type: string
+      codex_sandbox:
         type: string
       chat_prompt:
         type: string
@@ -2752,11 +2776,17 @@ definitions:
     properties:
       chat_ai_enabled:
         type: boolean
+      chat_provider:
+        type: string
       chat_api_key:
         type: string
       chat_base_url:
         type: string
       chat_model:
+        type: string
+      reasoning_effort:
+        type: string
+      codex_sandbox:
         type: string
       chat_prompt:
         type: string
@@ -2790,6 +2820,8 @@ definitions:
     properties:
       chat_ai_enabled:
         type: boolean
+      chat_provider:
+        type: string
       chat_ai_trigger:
         type: string
       chat_api_key:
@@ -2797,6 +2829,10 @@ definitions:
       chat_base_url:
         type: string
       chat_model:
+        type: string
+      reasoning_effort:
+        type: string
+      codex_sandbox:
         type: string
       chat_prompt:
         type: string

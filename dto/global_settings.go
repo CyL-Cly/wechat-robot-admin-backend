@@ -7,10 +7,13 @@ type GetGlobalSettingsRequest struct {
 type GetGlobalSettingsResponse struct {
 	ID                        int64          `form:"id" json:"id"`
 	ChatAIEnabled             bool           `form:"chat_ai_enabled" json:"chat_ai_enabled"`
+	ChatProvider              string         `form:"chat_provider" json:"chat_provider"`
 	ChatAITrigger             string         `form:"chat_ai_trigger" json:"chat_ai_trigger"`
 	ChatBaseURL               string         `form:"chat_base_url" json:"chat_base_url"`
 	ChatAPIKey                string         `form:"chat_api_key" json:"chat_api_key"`
 	ChatModel                 string         `form:"chat_model" json:"chat_model"`
+	ReasoningEffort           string         `form:"reasoning_effort" json:"reasoning_effort"`
+	CodexSandbox              string         `form:"codex_sandbox" json:"codex_sandbox"`
 	ImageRecognitionModel     string         `form:"image_recognition_model" json:"image_recognition_model"`
 	ChatPrompt                string         `form:"chat_prompt" json:"chat_prompt"`
 	MaxCompletionTokens       int            `form:"max_completion_tokens" json:"max_completion_tokens"`
@@ -58,10 +61,13 @@ type GetGlobalSettingsResponse struct {
 type SaveGlobalSettingsRequest struct {
 	ID                        int64          `form:"id" json:"id"  binding:"required"`
 	ChatAIEnabled             bool           `form:"chat_ai_enabled" json:"chat_ai_enabled"`
+	ChatProvider              string         `form:"chat_provider" json:"chat_provider"`
 	ChatAITrigger             string         `form:"chat_ai_trigger" json:"chat_ai_trigger"`
 	ChatBaseURL               string         `form:"chat_base_url" json:"chat_base_url"`
 	ChatAPIKey                string         `form:"chat_api_key" json:"chat_api_key"`
 	ChatModel                 string         `form:"chat_model" json:"chat_model"`
+	ReasoningEffort           string         `form:"reasoning_effort" json:"reasoning_effort"`
+	CodexSandbox              string         `form:"codex_sandbox" json:"codex_sandbox"`
 	ImageRecognitionModel     string         `form:"image_recognition_model" json:"image_recognition_model"`
 	ChatPrompt                string         `form:"chat_prompt" json:"chat_prompt"`
 	MaxCompletionTokens       int            `form:"max_completion_tokens" json:"max_completion_tokens"`

@@ -29,4 +29,7 @@ var SliderAccessKey string
 
 var HostDataDir string // 宿主机数据目录绝对路径，用于容器目录挂载
 
+// CodexBridgeURL 是 Linux 宿主上 wechat-codex-bridge 的地址，会注入到 client 容器。
+var CodexBridgeURL string
+
 var UploadFileChunkSize int64 = 200 * 1000 // 200KB
