@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"os"
 	"strings"
 	"time"
@@ -112,12 +113,63 @@ func getJSON(ctx context.Context, url string, header http.Header) ([]byte, int, 
 	return body, resp.StatusCode, nil
 }
 
-// ListCodexChatModels returns live text/code models for the Codex CLI
-// dropdown. It prefers the host bridge (which already has SUB2API_API_KEY)
-// and falls back to Sub2API directly if the admin process itself has the
-// key. The key is never written into the result or error strings.
-func ListCodexChatModels(ctx context.Context) (CodexChatModelList, error) {
+// modelsURLFromBase turns a panel API base URL into a /models endpoint.
+// Only http and https are allowed. The URL is never logged together with a key.
+func modelsURLFromBase(base string) (string, error) {
+	raw := strings.TrimSpace(base)
+	if raw == "" {
+		return "", fmt.Errorf("API 地址不能为空")
+	}
+	u, err := url.Parse(raw)
+	if err != nil || u.Host == "" {
+		return "", fmt.Errorf("API 地址无效")
+	}
+	if u.Scheme != "http" && u.Scheme != "https" {
+		return "", fmt.Errorf("API 地址必须是 http 或 https")
+	}
+	u.RawQuery = ""
+	u.Fragment = ""
+	path := strings.TrimRight(u.Path, "/")
+	if !strings.HasSuffix(path, "/models") {
+		path += "/models"
+	}
+	u.Path = path
+	return u.String(), nil
+}
+
+func fetchPanelCatalog(ctx context.Context, baseURL, apiKey string) (CodexChatModelList, error) {
 	result := CodexChatModelList{DefaultModel: defaultCodexChatModel, Models: []CodexChatModel{}}
+	modelsURL, err := modelsURLFromBase(baseURL)
+	if err != nil {
+		return result, err
+	}
+	header := make(http.Header)
+	header.Set("Authorization", "Bearer "+strings.TrimSpace(apiKey))
+	body, status, err := getJSON(ctx, modelsURL, header)
+	if err != nil {
+		return result, err
+	}
+	if status < 200 || status >= 300 {
+		return result, fmt.Errorf("从 API 地址拉取模型失败（状态 %d）", status)
+	}
+	result.Models = filterChatModelIDs(extractModelIDs(body))
+	if len(result.Models) == 0 {
+		return result, fmt.Errorf("该 API 地址没有返回可用的聊天模型")
+	}
+	return result, nil
+}
+
+// ListCodexChatModels returns live text/code models for the Codex CLI
+// dropdown. When the panel supplies an API base URL and key, those
+// credentials are used so the list matches the account being edited.
+// Otherwise it falls back to the host bridge catalog. The key is never
+// written into the result or error strings.
+func ListCodexChatModels(ctx context.Context, baseURL, apiKey string) (CodexChatModelList, error) {
+	result := CodexChatModelList{DefaultModel: defaultCodexChatModel, Models: []CodexChatModel{}}
+
+	if strings.TrimSpace(baseURL) != "" && strings.TrimSpace(apiKey) != "" {
+		return fetchPanelCatalog(ctx, baseURL, apiKey)
+	}
 
 	bridge := strings.TrimSpace(vars.CodexBridgeURL)
 	if bridge == "" {

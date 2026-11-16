@@ -294,6 +294,7 @@ func RegisterRouter(r *gin.Engine) error {
 		codex := api.Group("/codex")
 		codex.Use(middleware.UserAuth())
 		codex.GET("/models", middleware.UserOwnerAuth(), codexModelsCtl.ListModels)
+		codex.POST("/models", middleware.UserOwnerAuth(), codexModelsCtl.ListModels)
 	}
 
 	{
