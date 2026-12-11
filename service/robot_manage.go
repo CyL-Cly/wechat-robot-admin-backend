@@ -8,6 +8,8 @@ import (
 	"io"
 	"log"
 	"net/http"
+	"os"
+	"strings"
 	"time"
 
 	"github.com/docker/docker/api/types/container"
@@ -147,6 +149,9 @@ func (sv *RobotManageService) DockerStartWeChatClient(ctx *gin.Context, robot *m
 
 	// 需要的镜像
 	clientImage := "registry.cn-shenzhen.aliyuncs.com/houhou/wechat-robot-client:latest"
+	if image := strings.TrimSpace(os.Getenv("CODEXRM_WXBOT_CLIENT_IMAGE")); image != "" {
+		clientImage = image
+	}
 	// 确保镜像存在，不存在则先拉取
 	if err := sv.ensureImage(sv.ctx, dockerClient, clientImage); err != nil {
 		return fmt.Errorf("准备客户端镜像失败: %v", err)
@@ -212,6 +217,9 @@ func (sv *RobotManageService) DockerStartWeChatClient(ctx *gin.Context, robot *m
 	}
 
 	// 创建客户端容器
+	if os.Getenv("CODEXRM_WXBOT_MANAGED") == "true" {
+		clientConfig.Labels = map[string]string{"com.codexrm.wxbot.managed": "true"}
+	}
 	clientResp, err := dockerClient.ContainerCreate(
 		sv.ctx,
 		clientConfig,
@@ -281,6 +289,9 @@ func (sv *RobotManageService) DockerStartWeChatServer(ctx *gin.Context, robot *m
 	}
 
 	// 创建服务端容器
+	if os.Getenv("CODEXRM_WXBOT_MANAGED") == "true" {
+		serverConfig.Labels = map[string]string{"com.codexrm.wxbot.managed": "true"}
+	}
 	serverResp, err := dockerClient.ContainerCreate(
 		sv.ctx,
 		serverConfig,
@@ -369,6 +380,9 @@ func (sv *RobotManageService) RobotCreate(ctx *gin.Context, req dto.RobotCreateR
 		dockerImage = "registry.cn-shenzhen.aliyuncs.com/houhou/wechat-ipad:latest"
 	case "8.0.74":
 		dockerImage = "registry.cn-shenzhen.aliyuncs.com/houhou/wechat-ipad-8074:latest"
+		if image := strings.TrimSpace(os.Getenv("CODEXRM_WXBOT_PROTOCOL_IMAGE")); image != "" {
+			dockerImage = image
+		}
 	default:
 		return nil, errors.New("不支持的协议版本")
 	}
@@ -638,64 +652,89 @@ func (sv *RobotManageService) RobotRemove(ctx *gin.Context, robotID int64) error
 	return nil
 }
 
-func (sv *RobotManageService) RobotDockerImagePull(ctx *gin.Context, progressChan chan<- dto.PullProgress) error {
+func (sv *RobotManageService) RobotDockerImagePull(progressChan chan<- dto.PullProgress) error {
 	defer close(progressChan)
+	send := func(progress dto.PullProgress) error {
+		select {
+		case progressChan <- progress:
+			return nil
+		case <-sv.ctx.Done():
+			return sv.ctx.Err()
+		}
+	}
 	// 创建Docker客户端
 	dockerClient, err := sv.getDockerClient()
 	if err != nil {
-		progressChan <- dto.PullProgress{
+		_ = send(dto.PullProgress{
 			Status: "error",
 			Error:  fmt.Sprintf("创建Docker客户端失败: %v", err),
-		}
+		})
 		return fmt.Errorf("创建Docker客户端失败: %v", err)
 	}
 	defer dockerClient.Close()
 	// 定义需要拉取的镜像列表
+	protocol := strings.TrimSpace(os.Getenv("CODEXRM_WXBOT_PROTOCOL_IMAGE"))
+	if protocol == "" {
+		protocol = "registry.cn-shenzhen.aliyuncs.com/houhou/wechat-ipad-8074:latest"
+	}
 	images := []string{
 		"registry.cn-shenzhen.aliyuncs.com/houhou/wechat-ipad:latest",
-		"registry.cn-shenzhen.aliyuncs.com/houhou/wechat-ipad-8074:latest",
-		"registry.cn-shenzhen.aliyuncs.com/houhou/wechat-robot-client:latest",
+		protocol,
 	}
+	clientImage := strings.TrimSpace(os.Getenv("CODEXRM_WXBOT_CLIENT_IMAGE"))
+	if clientImage == "" {
+		clientImage = "registry.cn-shenzhen.aliyuncs.com/houhou/wechat-robot-client:latest"
+	}
+	images = append(images, clientImage)
 	// 逐个拉取镜像
 	for _, image := range images {
-		progressChan <- dto.PullProgress{
+		_ = send(dto.PullProgress{
 			Image:  image,
 			Status: "start",
+		})
+		// An image ID refers to a local build, so Docker cannot pull it.
+		if strings.HasPrefix(image, "sha256:") {
+			if _, err := dockerClient.ImageInspect(sv.ctx, image); err != nil {
+				_ = send(dto.PullProgress{Image: image, Status: "error", Error: err.Error()})
+				return err
+			}
+			_ = send(dto.PullProgress{Image: image, Status: "complete"})
+			continue
 		}
 		// 拉取镜像
 		reader, err := dockerClient.ImagePull(sv.ctx, image, dockerImage.PullOptions{})
 		if err != nil {
-			progressChan <- dto.PullProgress{
+			_ = send(dto.PullProgress{
 				Image:  image,
 				Status: "error",
 				Error:  fmt.Sprintf("拉取镜像 %s 失败: %v", image, err),
-			}
+			})
 			return fmt.Errorf("拉取镜像 %s 失败: %v", image, err)
 		}
 		// 解析拉取进度
-		err = sv.parseDockerPullProgress(reader, image, progressChan)
+		err = sv.parseDockerPullProgress(reader, image, send)
 		reader.Close()
 		if err != nil {
-			progressChan <- dto.PullProgress{
+			_ = send(dto.PullProgress{
 				Image:  image,
 				Status: "error",
 				Error:  fmt.Sprintf("解析进度失败: %v", err),
-			}
+			})
 			return err
 		}
-		progressChan <- dto.PullProgress{
+		_ = send(dto.PullProgress{
 			Image:  image,
 			Status: "complete",
-		}
+		})
 	}
-	progressChan <- dto.PullProgress{
+	_ = send(dto.PullProgress{
 		Status: "all_complete",
-	}
+	})
 	return nil
 }
 
 // 解析Docker拉取进度
-func (sv *RobotManageService) parseDockerPullProgress(reader io.ReadCloser, image string, progressChan chan<- dto.PullProgress) error {
+func (sv *RobotManageService) parseDockerPullProgress(reader io.Reader, image string, send func(dto.PullProgress) error) error {
 	decoder := json.NewDecoder(reader)
 	for {
 		var progress map[string]any
@@ -704,6 +743,9 @@ func (sv *RobotManageService) parseDockerPullProgress(reader io.ReadCloser, imag
 				break
 			}
 			return err
+		}
+		if message, _ := progress["error"].(string); message != "" {
+			return errors.New(message)
 		}
 		status, _ := progress["status"].(string)
 		progressDetail, _ := progress["progressDetail"].(map[string]any)
@@ -716,10 +758,8 @@ func (sv *RobotManageService) parseDockerPullProgress(reader io.ReadCloser, imag
 				progressStr = fmt.Sprintf("%.1f%%", percentage)
 			}
 		}
-		progressChan <- dto.PullProgress{
-			Image:    image,
-			Status:   status,
-			Progress: progressStr,
+		if err := send(dto.PullProgress{Image: image, Status: status, Progress: progressStr}); err != nil {
+			return err
 		}
 	}
 	return nil

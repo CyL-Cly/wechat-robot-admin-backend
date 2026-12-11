@@ -23,7 +23,7 @@ func abortUnauthorized(c *gin.Context, message string) {
 }
 
 func authHelper(c *gin.Context, minRole int) {
-	user, ok := resolveUserFromSessionOrToken(c)
+	user, ok := ResolveUserFromSessionOrToken(c)
 	if !ok || user == nil {
 		abortUnauthorized(c, "请先登陆或提供有效API Token")
 		return
@@ -39,8 +39,8 @@ func authHelper(c *gin.Context, minRole int) {
 	c.Next()
 }
 
-// resolveUserFromSessionOrToken 按顺序从 Session、Authorization Header、X-API-Token Header、api_token Query 中解析用户
-func resolveUserFromSessionOrToken(c *gin.Context) (*model.User, bool) {
+// ResolveUserFromSessionOrToken 按顺序从 Session、Authorization Header、X-API-Token Header、api_token Query 中解析用户
+func ResolveUserFromSessionOrToken(c *gin.Context) (*model.User, bool) {
 	session := sessions.Default(c)
 	if id := session.Get("id"); id != nil {
 		user := &model.User{}
@@ -111,7 +111,7 @@ func RootAuth() func(c *gin.Context) {
 
 func UserOwnerAuth() func(c *gin.Context) {
 	return func(c *gin.Context) {
-		user, ok := resolveUserFromSessionOrToken(c)
+		user, ok := ResolveUserFromSessionOrToken(c)
 		if !ok || user == nil {
 			abortUnauthorized(c, "请先登陆或提供有效API Token")
 			return

@@ -1,6 +1,7 @@
 package controller
 
 import (
+	"context"
 	"errors"
 	"io"
 	"strings"
@@ -193,33 +194,27 @@ func (ct *RobotManage) RobotDockerImagePull(c *gin.Context) {
 	c.Writer.Header().Set("Transfer-Encoding", "chunked")
 	c.Writer.Header().Set("X-Accel-Buffering", "no")
 
-	// 创建进度通道
+	ctx, cancel := context.WithCancel(c.Request.Context())
+	defer cancel()
 	progressChan := make(chan dto.PullProgress, 100)
-	// 启动goroutine执行拉取任务
 	go func() {
-		err := service.NewRobotManageService(c).RobotDockerImagePull(c, progressChan)
-		if err != nil {
-			// 错误已经通过progressChan发送
-			return
-		}
+		_ = service.NewRobotManageService(ctx).RobotDockerImagePull(progressChan)
 	}()
-	// 发送进度数据
 	c.Stream(func(w io.Writer) bool {
 		select {
 		case progress, ok := <-progressChan:
 			if !ok {
-				// 通道已关闭，发送完成事件
+				return false
+			}
+			c.SSEvent("progress", progress)
+			if progress.Status == "all_complete" {
 				c.SSEvent("complete", "拉取完成")
 				return false
 			}
-			// 发送进度数据
-			c.SSEvent("progress", progress)
-			return true
-		case <-c.Request.Context().Done():
-			// 客户端断开连接
+			return progress.Status != "error"
+		case <-ctx.Done():
 			return false
 		case <-time.After(300 * time.Second):
-			// 超时处理
 			c.SSEvent("error", "操作超时")
 			return false
 		}

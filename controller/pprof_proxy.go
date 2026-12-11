@@ -42,6 +42,9 @@ func (p *PprofProxy) ProxyPprof(c *gin.Context) {
 	originalDirector := proxy.Director
 	proxy.Director = func(req *http.Request) {
 		originalDirector(req)
+		req.Header.Del("Cookie")
+		req.Header.Del("Authorization")
+		req.Header.Del("X-API-Token")
 		req.URL.Path = target.Path + "/pprof" + pprofPath
 		// 移除id参数
 		query := req.URL.Query()

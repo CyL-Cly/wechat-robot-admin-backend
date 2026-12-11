@@ -2,12 +2,12 @@ package controller
 
 import (
 	"errors"
+	"wechat-robot-admin-backend/middleware"
 	"wechat-robot-admin-backend/model"
 	"wechat-robot-admin-backend/pkg/appx"
 	"wechat-robot-admin-backend/service"
 	"wechat-robot-admin-backend/vars"
 
-	"github.com/gin-contrib/sessions"
 	"github.com/gin-gonic/gin"
 )
 
@@ -45,10 +45,8 @@ func (ct *User) Login(c *gin.Context) {
 
 func (ct *User) LoginUser(c *gin.Context) {
 	resp := appx.NewResponse(c)
-	session := sessions.Default(c)
-	id := session.Get("id")
-	if value, ok := id.(int64); ok {
-		user, err := service.NewUserService(c.Request.Context()).LoginUser(value)
+	if identity, ok := middleware.ResolveUserFromSessionOrToken(c); ok {
+		user, err := service.NewUserService(c.Request.Context()).LoginUser(identity.ID)
 		if err != nil {
 			resp.ToErrorResponse(err)
 			return
