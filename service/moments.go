@@ -45,7 +45,7 @@ func (s *MomentsService) FormatSnsObject(snsObject *dto.SnsObject) {
 
 func (s *MomentsService) FriendCircleGetList(req dto.MomentsGetListRequest, robot *model.Robot) (dto.MomentsGetListResponse, error) {
 	var result dto.Response[dto.MomentsGetListResponse]
-	_, err := resty.New().R().
+	_, err := newDownstreamRequest(s.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetQueryParam("frist_page_md5", req.FristPageMd5).
 		SetQueryParam("max_id", req.MaxID).
@@ -62,7 +62,7 @@ func (s *MomentsService) FriendCircleGetList(req dto.MomentsGetListRequest, robo
 
 func (s *MomentsService) GetFriendCircleSettings(robot *model.Robot) (dto.MomentSettings, error) {
 	var result dto.Response[dto.MomentSettings]
-	_, err := resty.New().R().
+	_, err := newDownstreamRequest(s.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetResult(&result).
 		Get(robot.GetBaseURL() + "/moments/settings")
@@ -74,7 +74,7 @@ func (s *MomentsService) GetFriendCircleSettings(robot *model.Robot) (dto.Moment
 
 func (s *MomentsService) SaveFriendCircleSettings(req dto.MomentSettings, robot *model.Robot) error {
 	var result dto.Response[dto.MomentSettings]
-	_, err := resty.New().R().
+	_, err := newDownstreamRequest(s.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetBody(req).
 		SetResult(&result).
@@ -87,7 +87,7 @@ func (s *MomentsService) SaveFriendCircleSettings(req dto.MomentSettings, robot 
 
 func (s *MomentsService) FriendCircleGetDetail(req dto.FriendCircleGetDetailRequest, robot *model.Robot) (dto.SnsUserPageResponse, error) {
 	var result dto.Response[dto.SnsUserPageResponse]
-	_, err := resty.New().R().
+	_, err := newDownstreamRequest(s.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetQueryParam("Towxid", req.Towxid).
 		SetQueryParam("Fristpagemd5", req.Fristpagemd5).
@@ -105,7 +105,7 @@ func (s *MomentsService) FriendCircleGetDetail(req dto.FriendCircleGetDetailRequ
 
 func (s *MomentsService) FriendCircleGetIdDetail(req dto.FriendCircleGetIdDetailRequest, robot *model.Robot) (dto.SnsObjectDetailResponse, error) {
 	var result dto.Response[dto.SnsObjectDetailResponse]
-	_, err := resty.New().R().
+	_, err := newDownstreamRequest(s.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetQueryParam("Towxid", req.Towxid).
 		SetQueryParam("Id", req.MomentId).
@@ -123,7 +123,7 @@ func (s *MomentsService) FriendCircleGetIdDetail(req dto.FriendCircleGetIdDetail
 
 func (s *MomentsService) FriendCircleComment(req dto.FriendCircleCommentRequest, robot *model.Robot) (dto.SnsObject, error) {
 	var result dto.Response[dto.SnsCommentResponse]
-	_, err := resty.New().R().
+	_, err := newDownstreamRequest(s.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetBody(map[string]any{
 			"Type":           req.Type,
@@ -145,7 +145,7 @@ func (s *MomentsService) FriendCircleComment(req dto.FriendCircleCommentRequest,
 
 func (s *MomentsService) FriendCircleDownFriendCircleMedia(req dto.MomentsDownFriendCircleMediaRequest, robot *model.Robot) (string, error) {
 	var result dto.Response[string]
-	_, err := resty.New().R().
+	_, err := newDownstreamRequest(s.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetQueryParam("url", req.Url).
 		SetQueryParam("key", req.Key).
@@ -226,7 +226,7 @@ func (s *MomentsService) FriendCirclePost(req dto.MomentPostRequest, robot *mode
 		}
 	}
 	var result dto.Response[dto.MomentPostResponse]
-	_, err := resty.New().R().
+	_, err := newDownstreamRequest(s.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetBody(req).
 		SetResult(&result).
@@ -239,7 +239,7 @@ func (s *MomentsService) FriendCirclePost(req dto.MomentPostRequest, robot *mode
 
 func (s *MomentsService) FriendCircleOperation(req dto.MomentOpRequest, robot *model.Robot) (dto.MomentOpResponse, error) {
 	var result dto.Response[dto.MomentOpResponse]
-	_, err := resty.New().R().
+	_, err := newDownstreamRequest(s.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetBody(map[string]any{
 			"Id":        req.MomentID,
@@ -256,7 +256,7 @@ func (s *MomentsService) FriendCircleOperation(req dto.MomentOpRequest, robot *m
 
 func (s *MomentsService) FriendCirclePrivacySettings(req dto.MomentPrivacySettingsRequest, robot *model.Robot) (dto.MomentPrivacySettingsResponse, error) {
 	var result dto.Response[dto.MomentPrivacySettingsResponse]
-	_, err := resty.New().R().
+	_, err := newDownstreamRequest(s.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetBody(map[string]uint32{
 			"Function": req.Function,

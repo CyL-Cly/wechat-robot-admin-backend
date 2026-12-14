@@ -24,7 +24,7 @@ func NewSystemSettingService(ctx context.Context) *SystemSettingService {
 
 func (s *SystemSettingService) GetSystemSettings(user *model.User, robot *model.Robot) (dto.SystemSettings, error) {
 	var result dto.Response[dto.SystemSettings]
-	_, err := resty.New().R().
+	_, err := newDownstreamRequest(s.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetResult(&result).
 		Get(robot.GetBaseURL() + "/system-settings")
@@ -69,7 +69,7 @@ func (s *SystemSettingService) SaveSystemSettings(req dto.SystemSettingsRequest,
 		}
 	}
 	var result dto.Response[dto.SystemSettings]
-	_, err = resty.New().R().
+	_, err = newDownstreamRequest(s.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetBody(dto.SystemSettings{
 			ID:                         req.SystemSettingsID,

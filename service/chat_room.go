@@ -23,7 +23,7 @@ func NewChatRoomService(ctx context.Context) *ChatRoomService {
 
 func (sv *ChatRoomService) SyncChatRoomMembers(robot *model.Robot, chatRoomID string) {
 	var result dto.Response[struct{}]
-	_, err := resty.New().R().
+	_, err := newDownstreamRequest(sv.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetBody(map[string]string{
 			"chat_room_id": chatRoomID,
@@ -40,7 +40,7 @@ func (sv *ChatRoomService) GetChatRoomMembers(req dto.ChatRoomMemberListRequest,
 		Itmes []*dto.ChatRoomMember `json:"items"`
 		Total int64                 `json:"total"`
 	}]
-	_, err := resty.New().R().
+	_, err := newDownstreamRequest(sv.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetQueryParam("chat_room_id", req.ChatRoomID).
 		SetQueryParam("keyword", req.Keyword).
@@ -56,7 +56,7 @@ func (sv *ChatRoomService) GetChatRoomMembers(req dto.ChatRoomMemberListRequest,
 
 func (sv *ChatRoomService) GetNotLeftMembers(req dto.ChatRoomMemberListRequest, robot *model.Robot) ([]*dto.ChatRoomMember, error) {
 	var result dto.Response[[]*dto.ChatRoomMember]
-	_, err := resty.New().R().
+	_, err := newDownstreamRequest(sv.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetQueryParam("chat_room_id", req.ChatRoomID).
 		SetQueryParam("keyword", req.Keyword).
@@ -70,7 +70,7 @@ func (sv *ChatRoomService) GetNotLeftMembers(req dto.ChatRoomMemberListRequest, 
 
 func (sv *ChatRoomService) GetChatRoomMember(req dto.ChatRoomMemberRequest, robot *model.Robot) (*dto.ChatRoomMember, error) {
 	var result dto.Response[*dto.ChatRoomMember]
-	_, err := resty.New().R().
+	_, err := newDownstreamRequest(sv.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetQueryParam("chat_room_id", req.ChatRoomID).
 		SetQueryParam("wechat_id", req.WechatID).
@@ -84,7 +84,7 @@ func (sv *ChatRoomService) GetChatRoomMember(req dto.ChatRoomMemberRequest, robo
 
 func (sv *ChatRoomService) UpdateChatRoomMember(req dto.UpdateChatRoomMemberRequest, robot *model.Robot) error {
 	var result dto.Response[struct{}]
-	_, err := resty.New().R().
+	_, err := newDownstreamRequest(sv.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetBody(req).
 		SetResult(&result).
@@ -97,7 +97,7 @@ func (sv *ChatRoomService) UpdateChatRoomMember(req dto.UpdateChatRoomMemberRequ
 
 func (sv *ChatRoomService) CreateChatRoom(contactIDs []string, robot *model.Robot) error {
 	var result dto.Response[string]
-	_, err := resty.New().R().
+	_, err := newDownstreamRequest(sv.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetBody(map[string][]string{
 			"contact_ids": contactIDs,
@@ -112,7 +112,7 @@ func (sv *ChatRoomService) CreateChatRoom(contactIDs []string, robot *model.Robo
 
 func (sv *ChatRoomService) InviteChatRoomMember(chatRoomID string, contactIDs []string, robot *model.Robot) error {
 	var result dto.Response[string]
-	_, err := resty.New().R().
+	_, err := newDownstreamRequest(sv.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetBody(map[string]any{
 			"chat_room_id": chatRoomID,
@@ -128,7 +128,7 @@ func (sv *ChatRoomService) InviteChatRoomMember(chatRoomID string, contactIDs []
 
 func (sv *ChatRoomService) GroupConsentToJoin(id int64, robot *model.Robot) error {
 	var result dto.Response[string]
-	_, err := resty.New().R().
+	_, err := newDownstreamRequest(sv.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetBody(map[string]int64{
 			"system_message_id": id,
@@ -143,7 +143,7 @@ func (sv *ChatRoomService) GroupConsentToJoin(id int64, robot *model.Robot) erro
 
 func (sv *ChatRoomService) GroupSetChatRoomName(chatRoomID, content string, robot *model.Robot) error {
 	var result dto.Response[any]
-	_, err := resty.New().R().
+	_, err := newDownstreamRequest(sv.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetBody(map[string]string{
 			"chat_room_id": chatRoomID,
@@ -159,7 +159,7 @@ func (sv *ChatRoomService) GroupSetChatRoomName(chatRoomID, content string, robo
 
 func (sv *ChatRoomService) GroupSetChatRoomRemarks(chatRoomID, content string, robot *model.Robot) error {
 	var result dto.Response[any]
-	_, err := resty.New().R().
+	_, err := newDownstreamRequest(sv.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetBody(map[string]string{
 			"chat_room_id": chatRoomID,
@@ -175,7 +175,7 @@ func (sv *ChatRoomService) GroupSetChatRoomRemarks(chatRoomID, content string, r
 
 func (sv *ChatRoomService) GroupSetChatRoomAnnouncement(chatRoomID, content string, robot *model.Robot) error {
 	var result dto.Response[any]
-	_, err := resty.New().R().
+	_, err := newDownstreamRequest(sv.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetBody(map[string]string{
 			"chat_room_id": chatRoomID,
@@ -191,7 +191,7 @@ func (sv *ChatRoomService) GroupSetChatRoomAnnouncement(chatRoomID, content stri
 
 func (sv *ChatRoomService) GroupDelChatRoomMember(chatRoomID string, memberIDs []string, robot *model.Robot) error {
 	var result dto.Response[any]
-	_, err := resty.New().R().
+	_, err := newDownstreamRequest(sv.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetBody(map[string]any{
 			"chat_room_id": chatRoomID,
@@ -207,7 +207,7 @@ func (sv *ChatRoomService) GroupDelChatRoomMember(chatRoomID string, memberIDs [
 
 func (sv *ChatRoomService) GroupQuit(chatRoomID string, robot *model.Robot) error {
 	var result dto.Response[any]
-	_, err := resty.New().R().
+	_, err := newDownstreamRequest(sv.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetBody(map[string]string{
 			"chat_room_id": chatRoomID,

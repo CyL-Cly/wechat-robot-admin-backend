@@ -20,7 +20,7 @@ func NewSystemPromptService(ctx context.Context) *SystemPromptService {
 
 func (s *SystemPromptService) ListSystemPrompts(robot *model.Robot, req *dto.ListSystemPromptRequest) ([]*dto.SystemPrompt, error) {
 	var result dto.Response[[]*dto.SystemPrompt]
-	request := resty.New().R().
+	request := newDownstreamRequest(s.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetResult(&result)
 	if req != nil && req.Keyword != "" {
@@ -35,7 +35,7 @@ func (s *SystemPromptService) ListSystemPrompts(robot *model.Robot, req *dto.Lis
 
 func (s *SystemPromptService) GetSystemPrompt(robot *model.Robot, req *dto.GetSystemPromptRequest) (*dto.SystemPrompt, error) {
 	var result dto.Response[*dto.SystemPrompt]
-	_, err := resty.New().R().
+	_, err := newDownstreamRequest(s.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetQueryParam("id", strconv.FormatInt(req.PromptID, 10)).
 		SetResult(&result).
@@ -48,7 +48,7 @@ func (s *SystemPromptService) GetSystemPrompt(robot *model.Robot, req *dto.GetSy
 
 func (s *SystemPromptService) CreateSystemPrompt(robot *model.Robot, req *dto.CreateSystemPromptRequest) (*dto.SystemPrompt, error) {
 	var result dto.Response[*dto.SystemPrompt]
-	_, err := resty.New().R().
+	_, err := newDownstreamRequest(s.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetBody(req).
 		SetResult(&result).
@@ -61,7 +61,7 @@ func (s *SystemPromptService) CreateSystemPrompt(robot *model.Robot, req *dto.Cr
 
 func (s *SystemPromptService) UpdateSystemPrompt(robot *model.Robot, req *dto.UpdateSystemPromptRequest) error {
 	var result dto.Response[struct{}]
-	_, err := resty.New().R().
+	_, err := newDownstreamRequest(s.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetBody(req).
 		SetResult(&result).
@@ -74,7 +74,7 @@ func (s *SystemPromptService) UpdateSystemPrompt(robot *model.Robot, req *dto.Up
 
 func (s *SystemPromptService) DeleteSystemPrompt(robot *model.Robot, req *dto.DeleteSystemPromptRequest) error {
 	var result dto.Response[struct{}]
-	_, err := resty.New().R().
+	_, err := newDownstreamRequest(s.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetBody(req).
 		SetResult(&result).

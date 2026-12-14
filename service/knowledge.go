@@ -21,7 +21,7 @@ func NewKnowledgeService(ctx context.Context) *KnowledgeService {
 
 func (s *KnowledgeService) AddDocument(robot *model.Robot, req *dto.AddKnowledgeDocumentRequest) error {
 	var result dto.Response[struct{}]
-	_, err := resty.New().R().
+	_, err := newDownstreamRequest(s.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetBody(req).
 		SetResult(&result).
@@ -34,7 +34,7 @@ func (s *KnowledgeService) AddDocument(robot *model.Robot, req *dto.AddKnowledge
 
 func (s *KnowledgeService) UpdateDocument(robot *model.Robot, req *dto.UpdateKnowledgeDocumentRequest) error {
 	var result dto.Response[struct{}]
-	_, err := resty.New().R().
+	_, err := newDownstreamRequest(s.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetBody(req).
 		SetResult(&result).
@@ -47,7 +47,7 @@ func (s *KnowledgeService) UpdateDocument(robot *model.Robot, req *dto.UpdateKno
 
 func (s *KnowledgeService) DeleteDocument(robot *model.Robot, req *dto.DeleteKnowledgeRequest) error {
 	var result dto.Response[struct{}]
-	_, err := resty.New().R().
+	_, err := newDownstreamRequest(s.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetBody(req).
 		SetResult(&result).
@@ -60,7 +60,7 @@ func (s *KnowledgeService) DeleteDocument(robot *model.Robot, req *dto.DeleteKno
 
 func (s *KnowledgeService) EnableDocument(robot *model.Robot, id int64) error {
 	var result dto.Response[struct{}]
-	_, err := resty.New().R().
+	_, err := newDownstreamRequest(s.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetBody(map[string]int64{"id": id}).
 		SetResult(&result).
@@ -73,7 +73,7 @@ func (s *KnowledgeService) EnableDocument(robot *model.Robot, id int64) error {
 
 func (s *KnowledgeService) DisableDocument(robot *model.Robot, id int64) error {
 	var result dto.Response[struct{}]
-	_, err := resty.New().R().
+	_, err := newDownstreamRequest(s.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetBody(map[string]int64{"id": id}).
 		SetResult(&result).
@@ -86,7 +86,7 @@ func (s *KnowledgeService) DisableDocument(robot *model.Robot, id int64) error {
 
 func (s *KnowledgeService) ListDocuments(robot *model.Robot, pager appx.Pager, req *dto.ListKnowledgeRequest) (dto.ListResponse[*dto.KnowledgeDocument], error) {
 	var result dto.Response[dto.ListResponse[*dto.KnowledgeDocument]]
-	_, err := resty.New().R().
+	_, err := newDownstreamRequest(s.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetQueryParam("category", req.Category).
 		SetQueryParam("page_index", strconv.Itoa(pager.PageIndex)).
@@ -101,7 +101,7 @@ func (s *KnowledgeService) ListDocuments(robot *model.Robot, pager appx.Pager, r
 
 func (s *KnowledgeService) GetCategories(robot *model.Robot, req *dto.ListKnowledgeCategoryRequest) ([]*dto.KnowledgeCategory, error) {
 	var result dto.Response[[]*dto.KnowledgeCategory]
-	_, err := resty.New().R().
+	_, err := newDownstreamRequest(s.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetQueryParam("type", req.Type).
 		SetResult(&result).
@@ -114,7 +114,7 @@ func (s *KnowledgeService) GetCategories(robot *model.Robot, req *dto.ListKnowle
 
 func (s *KnowledgeService) CreateKnowledgeCategory(robot *model.Robot, req *dto.CreateKnowledgeCategoryRequest) (*dto.KnowledgeCategory, error) {
 	var result dto.Response[*dto.KnowledgeCategory]
-	_, err := resty.New().R().
+	_, err := newDownstreamRequest(s.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetBody(req).
 		SetResult(&result).
@@ -127,7 +127,7 @@ func (s *KnowledgeService) CreateKnowledgeCategory(robot *model.Robot, req *dto.
 
 func (s *KnowledgeService) UpdateKnowledgeCategory(robot *model.Robot, req *dto.UpdateKnowledgeCategoryRequest) error {
 	var result dto.Response[struct{}]
-	_, err := resty.New().R().
+	_, err := newDownstreamRequest(s.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetBody(req).
 		SetResult(&result).
@@ -140,7 +140,7 @@ func (s *KnowledgeService) UpdateKnowledgeCategory(robot *model.Robot, req *dto.
 
 func (s *KnowledgeService) DeleteKnowledgeCategory(robot *model.Robot, req *dto.DeleteKnowledgeCategoryRequest) error {
 	var result dto.Response[struct{}]
-	_, err := resty.New().R().
+	_, err := newDownstreamRequest(s.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetBody(req).
 		SetResult(&result).
@@ -153,7 +153,7 @@ func (s *KnowledgeService) DeleteKnowledgeCategory(robot *model.Robot, req *dto.
 
 func (s *KnowledgeService) SearchKnowledge(robot *model.Robot, req *dto.SearchKnowledgeRequest) ([]dto.VectorSearchResult, error) {
 	var result dto.Response[[]dto.VectorSearchResult]
-	_, err := resty.New().R().
+	_, err := newDownstreamRequest(s.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetBody(req).
 		SetResult(&result).
@@ -166,7 +166,7 @@ func (s *KnowledgeService) SearchKnowledge(robot *model.Robot, req *dto.SearchKn
 
 func (s *KnowledgeService) ReindexAll(robot *model.Robot) (string, error) {
 	var result dto.Response[string]
-	_, err := resty.New().R().
+	_, err := newDownstreamRequest(s.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetResult(&result).
 		Post(robot.GetBaseURL() + "/knowledge/reindex")
@@ -178,7 +178,7 @@ func (s *KnowledgeService) ReindexAll(robot *model.Robot) (string, error) {
 
 func (s *KnowledgeService) SaveMemory(robot *model.Robot, req *dto.SaveMemoryRequest) (*dto.Memory, error) {
 	var result dto.Response[*dto.Memory]
-	_, err := resty.New().R().
+	_, err := newDownstreamRequest(s.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetBody(req).
 		SetResult(&result).
@@ -201,7 +201,7 @@ func (s *KnowledgeService) SearchMemory(robot *model.Robot, req *dto.SearchMemor
 	if req.Limit > 0 {
 		formData["limit"] = strconv.Itoa(req.Limit)
 	}
-	request := resty.New().R().
+	request := newDownstreamRequest(s.ctx).
 		SetHeader("Content-Type", "application/x-www-form-urlencoded").
 		SetResult(&result)
 	if len(formData) > 0 {
@@ -216,7 +216,7 @@ func (s *KnowledgeService) SearchMemory(robot *model.Robot, req *dto.SearchMemor
 
 func (s *KnowledgeService) DeleteMemory(robot *model.Robot, req *dto.DeleteMemoryRequest) error {
 	var result dto.Response[struct{}]
-	_, err := resty.New().R().
+	_, err := newDownstreamRequest(s.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetBody(req).
 		SetResult(&result).
@@ -229,7 +229,7 @@ func (s *KnowledgeService) DeleteMemory(robot *model.Robot, req *dto.DeleteMemor
 
 func (s *KnowledgeService) AddImageDocument(robot *model.Robot, req *dto.AddImageKnowledgeRequest) error {
 	var result dto.Response[struct{}]
-	_, err := resty.New().R().
+	_, err := newDownstreamRequest(s.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetBody(req).
 		SetResult(&result).
@@ -242,7 +242,7 @@ func (s *KnowledgeService) AddImageDocument(robot *model.Robot, req *dto.AddImag
 
 func (s *KnowledgeService) DeleteImageDocument(robot *model.Robot, req *dto.DeleteImageKnowledgeRequest) error {
 	var result dto.Response[struct{}]
-	_, err := resty.New().R().
+	_, err := newDownstreamRequest(s.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetBody(req).
 		SetResult(&result).
@@ -255,7 +255,7 @@ func (s *KnowledgeService) DeleteImageDocument(robot *model.Robot, req *dto.Dele
 
 func (s *KnowledgeService) ListImageDocuments(robot *model.Robot, pager appx.Pager, req *dto.ListImageKnowledgeRequest) (dto.ListResponse[*dto.ImageKnowledgeDocument], error) {
 	var result dto.Response[dto.ListResponse[*dto.ImageKnowledgeDocument]]
-	_, err := resty.New().R().
+	_, err := newDownstreamRequest(s.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetQueryParam("category", req.Category).
 		SetQueryParam("page_index", strconv.Itoa(pager.PageIndex)).
@@ -271,7 +271,7 @@ func (s *KnowledgeService) ListImageDocuments(robot *model.Robot, pager appx.Pag
 
 func (s *KnowledgeService) GetImageCategories(robot *model.Robot) ([]string, error) {
 	var result dto.Response[[]string]
-	_, err := resty.New().R().
+	_, err := newDownstreamRequest(s.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetResult(&result).
 		Get(robot.GetBaseURL() + "/image-knowledge/categories")
@@ -283,7 +283,7 @@ func (s *KnowledgeService) GetImageCategories(robot *model.Robot) ([]string, err
 
 func (s *KnowledgeService) SearchImageByText(robot *model.Robot, req *dto.SearchImageKnowledgeByTextRequest) ([]dto.VectorSearchResult, error) {
 	var result dto.Response[[]dto.VectorSearchResult]
-	_, err := resty.New().R().
+	_, err := newDownstreamRequest(s.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetBody(req).
 		SetResult(&result).
@@ -296,7 +296,7 @@ func (s *KnowledgeService) SearchImageByText(robot *model.Robot, req *dto.Search
 
 func (s *KnowledgeService) SearchImageByImage(robot *model.Robot, req *dto.SearchImageKnowledgeByImageRequest) ([]dto.VectorSearchResult, error) {
 	var result dto.Response[[]dto.VectorSearchResult]
-	_, err := resty.New().R().
+	_, err := newDownstreamRequest(s.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetBody(req).
 		SetResult(&result).
@@ -309,7 +309,7 @@ func (s *KnowledgeService) SearchImageByImage(robot *model.Robot, req *dto.Searc
 
 func (s *KnowledgeService) ReindexAllImages(robot *model.Robot) (string, error) {
 	var result dto.Response[string]
-	_, err := resty.New().R().
+	_, err := newDownstreamRequest(s.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetResult(&result).
 		Post(robot.GetBaseURL() + "/image-knowledge/reindex")
@@ -321,7 +321,7 @@ func (s *KnowledgeService) ReindexAllImages(robot *model.Robot) (string, error) 
 
 func (s *KnowledgeService) ReindexAllVectors(robot *model.Robot) (string, error) {
 	var result dto.Response[string]
-	_, err := resty.New().R().
+	_, err := newDownstreamRequest(s.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetResult(&result).
 		Post(robot.GetBaseURL() + "/vector/reindex-all")

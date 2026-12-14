@@ -24,7 +24,7 @@ func (s *AICallbackService) DoubaoTTS(req dto.DoubaoTTSCallbackRequest, robotId 
 		return err
 	}
 	var result dto.Response[any]
-	_, err = resty.New().R().
+	_, err = newDownstreamRequest(s.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetBody(req).
 		SetResult(&result).

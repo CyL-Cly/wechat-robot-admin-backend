@@ -24,7 +24,7 @@ func NewContactService(ctx context.Context) *ContactService {
 
 func (sv *ContactService) SyncContact(robot *model.Robot) {
 	var result dto.Response[struct{}]
-	_, err := resty.New().R().
+	_, err := newDownstreamRequest(sv.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetResult(&result).
 		Post(robot.GetBaseURL() + "/contacts/sync")
@@ -51,7 +51,7 @@ func (sv *ContactService) GetContacts(req dto.GetContactsRequest, pager appx.Pag
 		queryParams.Add("contact_ids", contactID)
 	}
 	// 获取联系人列表
-	_, err := resty.New().R().
+	_, err := newDownstreamRequest(sv.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetQueryParamsFromValues(queryParams).
 		SetResult(&result).
@@ -64,7 +64,7 @@ func (sv *ContactService) GetContacts(req dto.GetContactsRequest, pager appx.Pag
 
 func (sv *ContactService) FriendSearch(req dto.FriendSearchRequest, robot *model.Robot) (dto.FriendSearchResponse, error) {
 	var result dto.Response[dto.FriendSearchResponse]
-	_, err := resty.New().R().
+	_, err := newDownstreamRequest(sv.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetBody(map[string]any{
 			"to_username":  req.ToUserName,
@@ -81,7 +81,7 @@ func (sv *ContactService) FriendSearch(req dto.FriendSearchRequest, robot *model
 
 func (sv *ContactService) FriendSendRequest(req dto.FriendSendRequestRequest, robot *model.Robot) error {
 	var result dto.Response[any]
-	_, err := resty.New().R().
+	_, err := newDownstreamRequest(sv.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetBody(map[string]any{
 			"v1":             req.V1,
@@ -100,7 +100,7 @@ func (sv *ContactService) FriendSendRequest(req dto.FriendSendRequestRequest, ro
 
 func (sv *ContactService) FriendSendRequestFromChatRoom(req dto.FriendSendRequestFromChatRoomRequest, robot *model.Robot) error {
 	var result dto.Response[any]
-	_, err := resty.New().R().
+	_, err := newDownstreamRequest(sv.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetBody(map[string]any{
 			"chat_room_member_id": req.ChatRoomMemberID,
@@ -116,7 +116,7 @@ func (sv *ContactService) FriendSendRequestFromChatRoom(req dto.FriendSendReques
 
 func (sv *ContactService) FriendSetRemarks(req dto.FriendSetRemarksRequest, robot *model.Robot) error {
 	var result dto.Response[any]
-	_, err := resty.New().R().
+	_, err := newDownstreamRequest(sv.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetBody(map[string]any{
 			"to_wxid": req.ToWxid,
@@ -133,7 +133,7 @@ func (sv *ContactService) FriendSetRemarks(req dto.FriendSetRemarksRequest, robo
 func (sv *ContactService) FriendPassVerify(id int64, robot *model.Robot) error {
 	var result dto.Response[any]
 	// 通过好友验证
-	_, err := resty.New().R().
+	_, err := newDownstreamRequest(sv.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetBody(map[string]int64{
 			"system_message_id": id,
@@ -149,7 +149,7 @@ func (sv *ContactService) FriendPassVerify(id int64, robot *model.Robot) error {
 func (sv *ContactService) FriendDelete(contactID string, robot *model.Robot) error {
 	var result dto.Response[any]
 	// 删除好友
-	_, err := resty.New().R().
+	_, err := newDownstreamRequest(sv.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetBody(map[string]string{
 			"contact_id": contactID,

@@ -25,7 +25,7 @@ func NewOSSSettingService(ctx context.Context) *OSSSettingService {
 
 func (s *OSSSettingService) GetOSSSettings(robot *model.Robot) (dto.OSSSettings, error) {
 	var result dto.Response[dto.OSSSettings]
-	_, err := resty.New().R().
+	_, err := newDownstreamRequest(s.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetResult(&result).
 		Get(robot.GetBaseURL() + "/oss-settings")
@@ -37,7 +37,7 @@ func (s *OSSSettingService) GetOSSSettings(robot *model.Robot) (dto.OSSSettings,
 
 func (s *OSSSettingService) SaveOSSSettings(robot *model.Robot, req dto.OSSSettingsRequest) error {
 	var result dto.Response[dto.OSSSettings]
-	_, err := resty.New().R().
+	_, err := newDownstreamRequest(s.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetBody(req).
 		SetResult(&result).

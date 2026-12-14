@@ -29,7 +29,7 @@ func NewMessageService(ctx context.Context) *MessageService {
 
 func (sv *MessageService) MessageRevoke(req dto.MessageRevokeRequest, robot *model.Robot) error {
 	var result dto.Response[any]
-	_, err := resty.New().R().
+	_, err := newDownstreamRequest(sv.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetBody(dto.RobotMessageRevokeRequest{
 			MessageID: req.MessageID,
@@ -44,7 +44,7 @@ func (sv *MessageService) MessageRevoke(req dto.MessageRevokeRequest, robot *mod
 
 func (sv *MessageService) SendTextMessage(req dto.SendTextMessageRequest, robot *model.Robot) error {
 	var result dto.Response[any]
-	_, err := resty.New().R().
+	_, err := newDownstreamRequest(sv.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetBody(dto.RobotSendTextMessageRequest{
 			ToWxid:  req.ToWxid,
@@ -61,7 +61,7 @@ func (sv *MessageService) SendTextMessage(req dto.SendTextMessageRequest, robot 
 
 func (sv *MessageService) SendLongTextMessage(req dto.SendLongTextMessageRequest, robot *model.Robot) error {
 	var result dto.Response[any]
-	_, err := resty.New().R().
+	_, err := newDownstreamRequest(sv.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetBody(dto.SendLongTextMessageRequest{
 			ToWxid:  req.ToWxid,
@@ -264,7 +264,7 @@ func (sv *MessageService) SendFileMessage(ctx *gin.Context, req dto.SendFileMess
 
 func (sv *MessageService) GetTimbre() ([]string, error) {
 	var result dto.TimbreResponse
-	_, err := resty.New().R().
+	_, err := newDownstreamRequest(sv.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetQueryParam("key", vars.ThirdPartyApiKey).
 		SetQueryParam("type", "list").
@@ -281,7 +281,7 @@ func (sv *MessageService) GetTimbre() ([]string, error) {
 
 func (sv *MessageService) SendAITTSMessage(ctx *gin.Context, req dto.RobotSendAITTSMessageRequest, robot *model.Robot) error {
 	var result dto.RobotSendAITTSMessageResponse
-	_, err := resty.New().R().
+	_, err := newDownstreamRequest(sv.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetQueryParam("key", vars.ThirdPartyApiKey).
 		SetQueryParam("type", "mp3").

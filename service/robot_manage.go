@@ -17,7 +17,6 @@ import (
 	dockerImage "github.com/docker/docker/api/types/image"
 	"github.com/docker/docker/api/types/network"
 	"github.com/docker/docker/client"
-	"github.com/gin-contrib/sessions"
 	"github.com/gin-gonic/gin"
 	"github.com/go-resty/resty/v2"
 	"gorm.io/datatypes"
@@ -34,7 +33,8 @@ import (
 )
 
 type RobotManageService struct {
-	ctx context.Context
+	ctx             context.Context
+	newDockerClient func() (client.APIClient, error)
 }
 
 func (sv *RobotManageService) createRobotDatabaseUser(robot *model.Robot) error {
@@ -122,7 +122,10 @@ func (sv *RobotManageService) RobotList(req dto.RobotListRequest, pager appx.Pag
 }
 
 // 辅助方法：获取Docker客户端
-func (sv *RobotManageService) getDockerClient() (*client.Client, error) {
+func (sv *RobotManageService) getDockerClient() (client.APIClient, error) {
+	if sv.newDockerClient != nil {
+		return sv.newDockerClient()
+	}
 	dockerClient, err := client.NewClientWithOpts(client.FromEnv, client.WithAPIVersionNegotiation())
 	if err != nil {
 		return nil, fmt.Errorf("创建Docker客户端失败: %v", err)
@@ -209,10 +212,14 @@ func (sv *RobotManageService) DockerStartWeChatClient(ctx *gin.Context, robot *m
 		}
 	}
 
-	// 客户端网络配置
+	robotNetwork, err := sv.ensureRobotNetwork(dockerClient, robot.RobotCode)
+	if err != nil {
+		return err
+	}
+	// 客户端只加入当前机器人的隔离网络。
 	clientNetworkConfig := &network.NetworkingConfig{
 		EndpointsConfig: map[string]*network.EndpointSettings{
-			vars.DockerNetwork: {},
+			robotNetwork: {},
 		},
 	}
 
@@ -281,10 +288,14 @@ func (sv *RobotManageService) DockerStartWeChatServer(ctx *gin.Context, robot *m
 		},
 	}
 
-	// 服务端网络配置：与 client 使用同一隔离网络，确保同组互通、跨组隔离。
+	robotNetwork, err := sv.ensureRobotNetwork(dockerClient, robot.RobotCode)
+	if err != nil {
+		return err
+	}
+	// 服务端与 client 使用同一隔离网络，确保同组互通、跨组隔离。
 	serverNetworkConfig := &network.NetworkingConfig{
 		EndpointsConfig: map[string]*network.EndpointSettings{
-			vars.DockerNetwork: {},
+			robotNetwork: {},
 		},
 	}
 
@@ -350,20 +361,21 @@ func (sv *RobotManageService) DockerStopAndRemoveWeChatServer(ctx *gin.Context, 
 }
 
 func (sv *RobotManageService) RobotCreate(ctx *gin.Context, req dto.RobotCreateRequest) (*dto.RobotCreateResponse, error) {
-	session := sessions.Default(ctx)
-	wechatId := session.Get("wechat_id")
-	role := session.Get("role")
+	user, err := appx.GetLoginUser(ctx)
+	if err != nil {
+		return nil, err
+	}
 	respo := repository.NewRobotRepo(sv.ctx, vars.DB)
 	redisDb, err := respo.GetMaxRedisDB()
 	if err != nil {
 		return nil, err
 	}
 	// 一个账号最多创建2个机器人
-	robots, err := respo.GetByOwner(wechatId.(string), true)
+	robots, err := respo.GetByOwner(user.WeChatId, false)
 	if err != nil {
 		return nil, err
 	}
-	if len(robots) >= 2 && role.(int) != vars.RoleRootUser {
+	if len(robots) >= 2 && user.Role != vars.RoleRootUser {
 		return nil, errors.New("一个账号最多创建2个机器人")
 	}
 
@@ -392,7 +404,7 @@ func (sv *RobotManageService) RobotCreate(ctx *gin.Context, req dto.RobotCreateR
 		RobotName:    req.RobotName,
 		Proxy:        proxyData,
 		DockerImage:  dockerImage,
-		Owner:        wechatId.(string),
+		Owner:        user.WeChatId,
 		DeviceID:     utils.CreateDeviceID(""),
 		DeviceName:   utils.CreateDeviceName(),
 		WeChatID:     "", // 登陆后才会有
@@ -537,119 +549,62 @@ func (sv *RobotManageService) RobotView(robotID int64) (*model.Robot, error) {
 }
 
 // RobotStopAndRemoveWeChatClient 删除机器人客户端容器
-func (sv *RobotManageService) RobotStopAndRemoveWeChatClient(ctx *gin.Context, robotID int64) error {
-	respo := repository.NewRobotRepo(sv.ctx, vars.DB)
-	robot, err := respo.GetByID(robotID)
-	if err != nil {
-		return err
-	}
-	if robot == nil {
-		return errors.New("机器人不存在")
-	}
-	err = sv.DockerStopAndRemoveWeChatClient(ctx, robot)
-	if err != nil {
-		return err
-	}
-	return nil
+func (sv *RobotManageService) RobotStopAndRemoveWeChatClient(ctx *gin.Context, robot *model.Robot) error {
+	return sv.DockerStopAndRemoveWeChatClient(ctx, robot)
 }
 
 // RobotStopAndRemoveClientAndServer 删除机器人容器
-func (sv *RobotManageService) RobotStopAndRemoveWeChatServer(ctx *gin.Context, robotID int64) error {
-	respo := repository.NewRobotRepo(sv.ctx, vars.DB)
-	robot, err := respo.GetByID(robotID)
-	if err != nil {
-		return err
-	}
-	if robot == nil {
-		return errors.New("机器人不存在")
-	}
-	err = sv.DockerStopAndRemoveWeChatServer(ctx, robot)
-	if err != nil {
-		return err
-	}
-	return nil
+func (sv *RobotManageService) RobotStopAndRemoveWeChatServer(ctx *gin.Context, robot *model.Robot) error {
+	return sv.DockerStopAndRemoveWeChatServer(ctx, robot)
 }
 
 // RobotStartWeChatClient 启动机器人客户端容器
-func (sv *RobotManageService) RobotStartWeChatClient(ctx *gin.Context, robotID int64) error {
-	respo := repository.NewRobotRepo(sv.ctx, vars.DB)
-	robot, err := respo.GetByID(robotID)
-	if err != nil {
-		return err
-	}
-	if robot == nil {
-		return errors.New("机器人不存在")
-	}
-	err = sv.DockerStartWeChatClient(ctx, robot)
-	if err != nil {
+func (sv *RobotManageService) RobotStartWeChatClient(ctx *gin.Context, robot *model.Robot) error {
+	if err := sv.DockerStartWeChatClient(ctx, robot); err != nil {
 		return err
 	}
 	return sv.waitRobotClientReady(robot)
 }
 
 // RobotStartWeChatServer 启动机器人服务端容器
-func (sv *RobotManageService) RobotStartWeChatServer(ctx *gin.Context, req dto.RobotStartServerRequest) error {
-	respo := repository.NewRobotRepo(sv.ctx, vars.DB)
-	robot, err := respo.GetByID(req.ID)
-	if err != nil {
-		return err
+func (sv *RobotManageService) RobotStartWeChatServer(ctx *gin.Context, robot *model.Robot) error {
+	return sv.DockerStartWeChatServer(ctx, robot)
+}
+
+func runRobotRemoval(logout func() error, cleanupSteps ...func() error) error {
+	if err := logout(); err != nil {
+		log.Println("删除机器人容器前，机器人登出失败:", err)
 	}
-	if robot == nil {
-		return errors.New("机器人不存在")
-	}
-	err = sv.DockerStartWeChatServer(ctx, robot)
-	if err != nil {
-		return err
+	for _, cleanup := range cleanupSteps {
+		if err := cleanup(); err != nil {
+			return err
+		}
 	}
 	return nil
 }
 
-// RobotRemove 删除机器人
-func (sv *RobotManageService) RobotRemove(ctx *gin.Context, robotID int64) error {
+// RobotRemove 删除机器人。记录最后软删除，任一清理失败都保留记录以便安全重试。
+func (sv *RobotManageService) RobotRemove(ctx *gin.Context, robot *model.Robot) error {
 	respo := repository.NewRobotRepo(sv.ctx, vars.DB)
-	robot, err := respo.GetByID(robotID)
-	if err != nil {
-		return err
-	}
-	if robot == nil {
-		return errors.New("机器人不存在")
-	}
-
-	// 先尝试退出登录
 	robotLoginService := NewRobotLoginService(sv.ctx)
-	err = robotLoginService.RobotLogout(robot)
-	if err != nil {
-		log.Println("删除机器人容器前，机器人登出失败:", err)
-	}
-
-	// 删除机器人实例数据
-	err = respo.Delete(robotID)
-	if err != nil {
-		return err
-	}
-
-	err = sv.dropRobotDatabaseUser(robot)
-	if err != nil {
-		return err
-	}
-
-	// 删除机器人数据库
-	err = vars.DB.Exec(fmt.Sprintf("DROP DATABASE IF EXISTS `%s`;", robot.RobotCode)).Error
-	if err != nil {
-		return err
-	}
-
-	err = sv.DockerStopAndRemoveWeChatClient(ctx, robot)
-	if err != nil {
-		return err
-	}
-
-	err = sv.DockerStopAndRemoveWeChatServer(ctx, robot)
-	if err != nil {
-		return err
-	}
-
-	return nil
+	return runRobotRemoval(
+		func() error { return robotLoginService.RobotLogout(robot) },
+		func() error { return sv.DockerStopAndRemoveWeChatClient(ctx, robot) },
+		func() error { return sv.DockerStopAndRemoveWeChatServer(ctx, robot) },
+		func() error {
+			dockerClient, err := sv.getDockerClient()
+			if err != nil {
+				return err
+			}
+			defer dockerClient.Close()
+			return sv.removeRobotNetwork(dockerClient, robot.RobotCode)
+		},
+		func() error { return sv.dropRobotDatabaseUser(robot) },
+		func() error {
+			return vars.DB.Exec(fmt.Sprintf("DROP DATABASE IF EXISTS `%s`;", robot.RobotCode)).Error
+		},
+		func() error { return respo.Delete(robot.ID) },
+	)
 }
 
 func (sv *RobotManageService) RobotDockerImagePull(progressChan chan<- dto.PullProgress) error {
@@ -766,7 +721,7 @@ func (sv *RobotManageService) parseDockerPullProgress(reader io.Reader, image st
 }
 
 // 辅助方法：停止并删除容器
-func (sv *RobotManageService) stopAndRemoveContainer(dockerClient *client.Client, containerName string) error {
+func (sv *RobotManageService) stopAndRemoveContainer(dockerClient client.APIClient, containerName string) error {
 	// 根据容器名查找容器ID
 	listFilters := filters.NewArgs()
 	listFilters.Add("name", containerName)
@@ -806,16 +761,7 @@ func (sv *RobotManageService) stopAndRemoveContainer(dockerClient *client.Client
 	return nil
 }
 
-func (sv *RobotManageService) RobotRestart(robotID int64, restartType string) error {
-	respo := repository.NewRobotRepo(sv.ctx, vars.DB)
-	robot, err := respo.GetByID(robotID)
-	if err != nil {
-		return err
-	}
-	if robot == nil {
-		return errors.New("机器人不存在")
-	}
-
+func (sv *RobotManageService) RobotRestart(robot *model.Robot, restartType string) error {
 	// 使用Docker SDK重启容器
 	dockerClient, err := sv.getDockerClient()
 	if err != nil {
@@ -854,17 +800,9 @@ func (sv *RobotManageService) RobotRestart(robotID int64, restartType string) er
 	return nil
 }
 
-func (sv *RobotManageService) RobotRestartClient(robotID int64) error {
-	err := sv.RobotRestart(robotID, "client")
-	if err != nil {
+func (sv *RobotManageService) RobotRestartClient(robot *model.Robot) error {
+	if err := sv.RobotRestart(robot, "client"); err != nil {
 		return err
-	}
-	robot, err := repository.NewRobotRepo(sv.ctx, vars.DB).GetByID(robotID)
-	if err != nil {
-		return err
-	}
-	if robot == nil {
-		return errors.New("机器人不存在")
 	}
 	return sv.waitRobotClientReady(robot)
 }
@@ -897,8 +835,8 @@ func (sv *RobotManageService) waitRobotClientReady(robot *model.Robot) error {
 	}
 }
 
-func (sv *RobotManageService) RobotRestartServer(robotID int64) error {
-	return sv.RobotRestart(robotID, "server")
+func (sv *RobotManageService) RobotRestartServer(robot *model.Robot) error {
+	return sv.RobotRestart(robot, "server")
 }
 
 func (sv *RobotManageService) robotNetworkName(robotCode string) string {
@@ -928,7 +866,7 @@ func (sv *RobotManageService) robotNetworkPublicContainers() []string {
 // themselves are attached ONLY to this network; they are never added to
 // vars.DockerNetwork, so containers in different robot groups cannot reach each
 // other even though they all share the same public services.
-func (sv *RobotManageService) ensureRobotNetwork(dockerClient *client.Client, robotCode string) (string, error) {
+func (sv *RobotManageService) ensureRobotNetwork(dockerClient client.APIClient, robotCode string) (string, error) {
 	networkName := sv.robotNetworkName(robotCode)
 
 	// Look up existing network by exact name.
@@ -971,12 +909,12 @@ func (sv *RobotManageService) ensureRobotNetwork(dockerClient *client.Client, ro
 		}
 	}
 
-	return networkID, nil
+	return networkName, nil
 }
 
 // removeRobotNetwork disconnects all public service containers from the per-robot
 // network and then removes the network itself. Called when a robot is fully deleted.
-func (sv *RobotManageService) removeRobotNetwork(dockerClient *client.Client, robotCode string) error {
+func (sv *RobotManageService) removeRobotNetwork(dockerClient client.APIClient, robotCode string) error {
 	networkName := sv.robotNetworkName(robotCode)
 
 	netFilters := filters.NewArgs()
@@ -1014,7 +952,7 @@ func (sv *RobotManageService) removeRobotNetwork(dockerClient *client.Client, ro
 }
 
 // ensureImage 确保镜像已存在；若不存在则拉取
-func (sv *RobotManageService) ensureImage(ctx context.Context, dockerClient *client.Client, image string) error {
+func (sv *RobotManageService) ensureImage(ctx context.Context, dockerClient client.APIClient, image string) error {
 	// 先尝试 inspect
 	if _, err := dockerClient.ImageInspect(ctx, image); err == nil {
 		return nil // 已存在

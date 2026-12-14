@@ -30,7 +30,7 @@ func (sv *ChatHistoryService) GetChatHistory(req dto.ChatHistoryRequest, pager a
 		Itmes []*dto.ChatHistory `json:"items"`
 		Total int64              `json:"total"`
 	}]
-	_, err := resty.New().R().
+	_, err := newDownstreamRequest(sv.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetQueryParam("contact_id", req.ContactID).
 		SetQueryParam("keyword", req.Keyword).

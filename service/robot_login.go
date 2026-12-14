@@ -25,7 +25,7 @@ func NewRobotLoginService(ctx context.Context) *RobotLoginService {
 // RobotLogin 获取机器人登陆二维码
 func (sv *RobotLoginService) RobotLogin(robot *model.Robot, loginType string, isPretender bool) (dto.RobotLoginResponse, error) {
 	var result dto.Response[dto.RobotLoginResponse]
-	_, err := resty.New().R().
+	_, err := newDownstreamRequest(sv.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetBody(map[string]any{
 			"login_type":   loginType,
@@ -42,7 +42,7 @@ func (sv *RobotLoginService) RobotLogin(robot *model.Robot, loginType string, is
 // RobotLoginCheck 检查机器人登陆状态
 func (sv *RobotLoginService) RobotLoginCheck(robot *model.Robot, uuid string) (dto.RobotLoginCheckResponse, error) {
 	var result dto.Response[dto.RobotLoginCheckResponse]
-	_, err := resty.New().R().
+	_, err := newDownstreamRequest(sv.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetBody(map[string]string{
 			"uuid": uuid,
@@ -58,7 +58,7 @@ func (sv *RobotLoginService) RobotLoginCheck(robot *model.Robot, uuid string) (d
 // RobotLogin2FA 新设备登陆双重认证
 func (sv *RobotLoginService) RobotLogin2FA(robot *model.Robot, req dto.RobotLogin2FARequest) error {
 	var result dto.Response[dto.RobotLoginCheckResponse]
-	_, err := resty.New().R().
+	_, err := newDownstreamRequest(sv.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetBody(map[string]string{
 			"uuid":   req.Uuid,
@@ -77,7 +77,7 @@ func (sv *RobotLoginService) RobotLogin2FA(robot *model.Robot, req dto.RobotLogi
 // LoginSliderAutoVerify 自动过滑块
 func (sv *RobotLoginService) LoginSliderAutoVerify(req dto.SliderVerifyRequest) error {
 	var result dto.Response[struct{}]
-	_, err := resty.New().R().
+	_, err := newDownstreamRequest(sv.ctx).
 		SetHeader("Content-Type", "application/json").
 		SetAuthToken(vars.SliderToken).
 		SetBody(map[string]string{
@@ -94,7 +94,7 @@ func (sv *RobotLoginService) LoginSliderAutoVerify(req dto.SliderVerifyRequest) 
 
 func (sv *RobotLoginService) LoginSliderVerify(req dto.SliderVerifyRequest) (*string, error) {
 	var result dto.Response[string]
-	_, err := resty.New().R().
+	_, err := newDownstreamRequest(sv.ctx).
 		SetHeader("Content-Type", "application/json").
 		SetAuthToken(vars.SliderToken).
 		SetQueryParam("data", req.Data62).
@@ -109,7 +109,7 @@ func (sv *RobotLoginService) LoginSliderVerify(req dto.SliderVerifyRequest) (*st
 
 func (sv *RobotLoginService) LoginSliderVerifySubmit(req dto.SliderVerifySubmitRequest) error {
 	var result dto.Response[struct{}]
-	_, err := resty.New().R().
+	_, err := newDownstreamRequest(sv.ctx).
 		SetHeader("Content-Type", "application/json").
 		SetAuthToken(vars.SliderToken).
 		SetBody(req).
@@ -123,7 +123,7 @@ func (sv *RobotLoginService) LoginSliderVerifySubmit(req dto.SliderVerifySubmitR
 
 func (sv *RobotLoginService) LoginData62Login(robot *model.Robot, req dto.LoginRequest) (*dto.UnifyAuthResponse, error) {
 	var result dto.Response[dto.UnifyAuthResponse]
-	_, err := resty.New().R().
+	_, err := newDownstreamRequest(sv.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetBody(req).
 		SetResult(&result).
@@ -136,7 +136,7 @@ func (sv *RobotLoginService) LoginData62Login(robot *model.Robot, req dto.LoginR
 
 func (sv *RobotLoginService) LoginData62SMSAgain(robot *model.Robot, req dto.LoginData62SMSAgainRequest) (*string, error) {
 	var result dto.Response[string]
-	_, err := resty.New().R().
+	_, err := newDownstreamRequest(sv.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetBody(req).
 		SetResult(&result).
@@ -149,7 +149,7 @@ func (sv *RobotLoginService) LoginData62SMSAgain(robot *model.Robot, req dto.Log
 
 func (sv *RobotLoginService) LoginData62SMSVerify(robot *model.Robot, req dto.LoginData62SMSVerifyRequest) (*string, error) {
 	var result dto.Response[string]
-	_, err := resty.New().R().
+	_, err := newDownstreamRequest(sv.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetBody(req).
 		SetResult(&result).
@@ -162,7 +162,7 @@ func (sv *RobotLoginService) LoginData62SMSVerify(robot *model.Robot, req dto.Lo
 
 func (sv *RobotLoginService) LoginA16Data1(robot *model.Robot, req dto.LoginRequest) (*dto.UnifyAuthResponse, error) {
 	var result dto.Response[dto.UnifyAuthResponse]
-	_, err := resty.New().R().
+	_, err := newDownstreamRequest(sv.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetBody(req).
 		SetResult(&result).
@@ -176,7 +176,7 @@ func (sv *RobotLoginService) LoginA16Data1(robot *model.Robot, req dto.LoginRequ
 // RobotLogout 机器人登出
 func (sv *RobotLoginService) RobotLogout(robot *model.Robot) (err error) {
 	var resp dto.Response[struct{}]
-	_, err = resty.New().R().
+	_, err = newDownstreamRequest(sv.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetResult(&resp).
 		Delete(robot.GetBaseURL() + "/logout")
@@ -190,14 +190,14 @@ func (sv *RobotLoginService) RobotLogout(robot *model.Robot) (err error) {
 func (sv *RobotLoginService) RobotState(robot *model.Robot) (err error) {
 	var isRunningResp dto.Response[bool]
 	var isLoggedInResp dto.Response[bool]
-	_, err = resty.New().R().
+	_, err = newDownstreamRequest(sv.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetResult(&isRunningResp).
 		Get(robot.GetBaseURL() + "/is-running")
 	if err = isRunningResp.CheckError(err); err != nil {
 		return
 	}
-	_, err = resty.New().R().
+	_, err = newDownstreamRequest(sv.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetResult(&isLoggedInResp).
 		Get(robot.GetBaseURL() + "/is-loggedin")

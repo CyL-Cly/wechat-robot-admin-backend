@@ -21,7 +21,7 @@ func NewSkillsService(ctx context.Context) *SkillsService {
 
 func (s *SkillsService) GetSkills(robot *model.Robot) ([]*dto.Skill, error) {
 	var result dto.Response[[]*dto.Skill]
-	_, err := resty.New().R().
+	_, err := newDownstreamRequest(s.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetResult(&result).
 		Get(robot.GetBaseURL() + "/skills")
@@ -33,7 +33,7 @@ func (s *SkillsService) GetSkills(robot *model.Robot) ([]*dto.Skill, error) {
 
 func (s *SkillsService) InstallSkill(robot *model.Robot, req *dto.InstallSkillRequest) error {
 	var result dto.Response[struct{}]
-	_, err := resty.New().R().
+	_, err := newDownstreamRequest(s.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetBody(req).
 		SetResult(&result).
@@ -46,7 +46,7 @@ func (s *SkillsService) InstallSkill(robot *model.Robot, req *dto.InstallSkillRe
 
 func (s *SkillsService) UpdateSkill(robot *model.Robot, req *dto.SkillRequest) error {
 	var result dto.Response[struct{}]
-	_, err := resty.New().R().
+	_, err := newDownstreamRequest(s.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetBody(req).
 		SetResult(&result).
@@ -59,7 +59,7 @@ func (s *SkillsService) UpdateSkill(robot *model.Robot, req *dto.SkillRequest) e
 
 func (s *SkillsService) EnableSkill(robot *model.Robot, req *dto.SkillRequest) error {
 	var result dto.Response[struct{}]
-	_, err := resty.New().R().
+	_, err := newDownstreamRequest(s.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetBody(req).
 		SetResult(&result).
@@ -72,7 +72,7 @@ func (s *SkillsService) EnableSkill(robot *model.Robot, req *dto.SkillRequest) e
 
 func (s *SkillsService) DisableSkill(robot *model.Robot, req *dto.SkillRequest) error {
 	var result dto.Response[struct{}]
-	_, err := resty.New().R().
+	_, err := newDownstreamRequest(s.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetBody(req).
 		SetResult(&result).
@@ -85,7 +85,7 @@ func (s *SkillsService) DisableSkill(robot *model.Robot, req *dto.SkillRequest) 
 
 func (s *SkillsService) UninstallSkill(robot *model.Robot, req *dto.SkillRequest) error {
 	var result dto.Response[struct{}]
-	_, err := resty.New().R().
+	_, err := newDownstreamRequest(s.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetBody(req).
 		SetResult(&result).
@@ -98,7 +98,7 @@ func (s *SkillsService) UninstallSkill(robot *model.Robot, req *dto.SkillRequest
 
 func (s *SkillsService) SetSkillEnvs(robot *model.Robot, req *dto.SetSkillEnvsRequest) error {
 	var result dto.Response[struct{}]
-	_, err := resty.New().R().
+	_, err := newDownstreamRequest(s.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetBody(req).
 		SetResult(&result).

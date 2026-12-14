@@ -20,7 +20,7 @@ func NewFriendSettingsService(ctx context.Context) *FriendSettingsService {
 
 func (sv *FriendSettingsService) GetFriendSettings(contactID string, robot *model.Robot) (resp dto.GetFriendSettingsResponse, err error) {
 	var result dto.Response[dto.GetFriendSettingsResponse]
-	_, err = resty.New().R().
+	_, err = newDownstreamRequest(sv.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetQueryParam("contact_id", contactID).
 		SetResult(&result).
@@ -35,7 +35,7 @@ func (sv *FriendSettingsService) GetFriendSettings(contactID string, robot *mode
 func (sv *FriendSettingsService) SaveFriendSettings(req dto.SaveFriendSettingsRequest, robot *model.Robot) error {
 	var result dto.Response[struct{}]
 	req.ID = req.ConfigID
-	_, err := resty.New().R().
+	_, err := newDownstreamRequest(sv.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetBody(req).
 		SetResult(&result).

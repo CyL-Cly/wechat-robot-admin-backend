@@ -54,9 +54,7 @@ func TestRobotCreateFailureReturnsPersistedInstanceID(t *testing.T) {
 			router := gin.New()
 			router.Use(sessions.Sessions("test", cookie.NewStore([]byte("robot-create-test-secret"))))
 			router.POST("/api/v1/robot/create", func(ctx *gin.Context) {
-				session := sessions.Default(ctx)
-				session.Set("wechat_id", "test-owner")
-				session.Set("role", vars.RoleCommonUser)
+				ctx.Set("login_user", &model.User{WeChatId: "test-owner", Role: vars.RoleCommonUser})
 				NewRobotManageController().RobotCreate(ctx)
 			})
 			request := httptest.NewRequest(http.MethodPost, "/api/v1/robot/create", strings.NewReader(`{"robot_name":"test robot","version":"`+tc.version+`"}`))

@@ -29,9 +29,8 @@ func (r *Robot) RobotList(req dto.RobotListRequest, pager appx.Pager) ([]*model.
 		query = query.Where("owner = ?", req.Owner)
 	}
 	if req.Keyword != "" {
-		query = query.Where("nickname LIKE ?", req.Keyword+"%").
-			Or("robot_code LIKE ?", req.Keyword+"%").
-			Or("wechat_id LIKE ?", req.Keyword+"%")
+		keyword := req.Keyword + "%"
+		query = query.Where("(nickname LIKE ? OR robot_code LIKE ? OR wechat_id LIKE ?)", keyword, keyword, keyword)
 	}
 	if req.Status != "" {
 		query = query.Where("status = ?", req.Status)

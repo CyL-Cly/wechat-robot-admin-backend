@@ -26,7 +26,7 @@ func (s *WXAppService) WxappQrcodeAuthLogin(ctx *gin.Context, file io.Reader, ro
 	}
 
 	var result dto.Response[struct{}]
-	_, err = resty.New().R().
+	_, err = newDownstreamRequest(s.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetBody(map[string]string{
 			"url": qrmatrix.Content,

@@ -42,27 +42,16 @@ func authHelper(c *gin.Context, minRole int) {
 // ResolveUserFromSessionOrToken 按顺序从 Session、Authorization Header、X-API-Token Header、api_token Query 中解析用户
 func ResolveUserFromSessionOrToken(c *gin.Context) (*model.User, bool) {
 	session := sessions.Default(c)
-	if id := session.Get("id"); id != nil {
-		user := &model.User{}
-		if v, ok := id.(int64); ok {
-			user.ID = v
+	if sessionID := session.Get("id"); sessionID != nil {
+		id, ok := sessionID.(int64)
+		if !ok || id <= 0 {
+			return nil, false
 		}
-		if v := session.Get("wechat_id"); v != nil {
-			if s, ok := v.(string); ok {
-				user.WeChatId = s
-			}
+		// Cookie 只作为身份标识，角色和状态始终以当前数据库记录为准。
+		user, err := repository.NewUserRepo(c.Request.Context(), vars.DB).GetUserByID(id)
+		if err != nil || user == nil {
+			return nil, false
 		}
-		if v := session.Get("role"); v != nil {
-			if i, ok := v.(int); ok {
-				user.Role = i
-			}
-		}
-		if v := session.Get("status"); v != nil {
-			if i, ok := v.(int); ok {
-				user.Status = i
-			}
-		}
-		// 将解析到的用户写入上下文，便于后续复用
 		c.Set("login_user", user)
 		return user, true
 	}

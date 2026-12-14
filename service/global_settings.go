@@ -20,7 +20,7 @@ func NewGlobalSettingsService(ctx context.Context) *GlobalSettingsService {
 
 func (sv *GlobalSettingsService) GetGlobalSettings(robot *model.Robot) (resp dto.GetGlobalSettingsResponse, err error) {
 	var result dto.Response[dto.GetGlobalSettingsResponse]
-	_, err = resty.New().R().
+	_, err = newDownstreamRequest(sv.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetResult(&result).
 		Get(robot.GetBaseURL() + "/global-settings")
@@ -33,7 +33,7 @@ func (sv *GlobalSettingsService) GetGlobalSettings(robot *model.Robot) (resp dto
 
 func (sv *GlobalSettingsService) SaveGlobalSettings(req dto.SaveGlobalSettingsRequest, robot *model.Robot) error {
 	var result dto.Response[struct{}]
-	_, err := resty.New().R().
+	_, err := newDownstreamRequest(sv.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetBody(req).
 		SetResult(&result).

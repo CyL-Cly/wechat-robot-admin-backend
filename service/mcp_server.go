@@ -22,7 +22,7 @@ func NewMCPServerService(ctx context.Context) *MCPServerService {
 
 func (s *MCPServerService) GetMCPServers(robot *model.Robot) ([]*dto.MCPServer, error) {
 	var result dto.Response[[]*dto.MCPServer]
-	_, err := resty.New().R().
+	_, err := newDownstreamRequest(s.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetResult(&result).
 		Get(robot.GetBaseURL() + "/mcp/servers")
@@ -34,7 +34,7 @@ func (s *MCPServerService) GetMCPServers(robot *model.Robot) ([]*dto.MCPServer, 
 
 func (s *MCPServerService) GetMCPServer(robot *model.Robot, id int64) (*dto.MCPServer, error) {
 	var result dto.Response[*dto.MCPServer]
-	_, err := resty.New().R().
+	_, err := newDownstreamRequest(s.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetQueryParam("id", strconv.FormatInt(id, 10)).
 		SetResult(&result).
@@ -47,7 +47,7 @@ func (s *MCPServerService) GetMCPServer(robot *model.Robot, id int64) (*dto.MCPS
 
 func (s *MCPServerService) GetMCPServerTools(robot *model.Robot, id int64) ([]*dto.MCPServerTool, error) {
 	var result dto.Response[[]*dto.MCPServerTool]
-	_, err := resty.New().R().
+	_, err := newDownstreamRequest(s.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetQueryParam("id", strconv.FormatInt(id, 10)).
 		SetResult(&result).
@@ -60,7 +60,7 @@ func (s *MCPServerService) GetMCPServerTools(robot *model.Robot, id int64) ([]*d
 
 func (s *MCPServerService) CreateMCPServer(robot *model.Robot, mcpServer *dto.MCPServer) error {
 	var result dto.Response[struct{}]
-	_, err := resty.New().R().
+	_, err := newDownstreamRequest(s.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetBody(mcpServer).
 		SetResult(&result).
@@ -73,7 +73,7 @@ func (s *MCPServerService) CreateMCPServer(robot *model.Robot, mcpServer *dto.MC
 
 func (s *MCPServerService) UpdateMCPServer(robot *model.Robot, mcpServer *dto.MCPServer) error {
 	var result dto.Response[struct{}]
-	_, err := resty.New().R().
+	_, err := newDownstreamRequest(s.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetBody(mcpServer).
 		SetResult(&result).
@@ -86,7 +86,7 @@ func (s *MCPServerService) UpdateMCPServer(robot *model.Robot, mcpServer *dto.MC
 
 func (s *MCPServerService) EnableMCPServer(robot *model.Robot, id int64) error {
 	var result dto.Response[struct{}]
-	_, err := resty.New().R().
+	_, err := newDownstreamRequest(s.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetBody(map[string]int64{
 			"id": id,
@@ -101,7 +101,7 @@ func (s *MCPServerService) EnableMCPServer(robot *model.Robot, id int64) error {
 
 func (s *MCPServerService) DisableMCPServer(robot *model.Robot, id int64) error {
 	var result dto.Response[struct{}]
-	_, err := resty.New().R().
+	_, err := newDownstreamRequest(s.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetBody(map[string]int64{
 			"id": id,
@@ -116,7 +116,7 @@ func (s *MCPServerService) DisableMCPServer(robot *model.Robot, id int64) error 
 
 func (s *MCPServerService) DeleteMCPServer(robot *model.Robot, mcpServer *dto.MCPServer) error {
 	var result dto.Response[struct{}]
-	_, err := resty.New().R().
+	_, err := newDownstreamRequest(s.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetBody(mcpServer).
 		SetResult(&result).

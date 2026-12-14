@@ -7,10 +7,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gin-contrib/sessions"
 	"github.com/gin-gonic/gin"
 
 	"wechat-robot-admin-backend/dto"
+	"wechat-robot-admin-backend/model"
 	"wechat-robot-admin-backend/pkg/appx"
 	"wechat-robot-admin-backend/service"
 	"wechat-robot-admin-backend/vars"
@@ -38,15 +38,17 @@ func (ct *RobotManage) validateProxy(p *dto.ProxyInput) error {
 func (ct *RobotManage) RobotList(c *gin.Context) {
 	var req dto.RobotListRequest
 	resp := appx.NewResponse(c)
-	session := sessions.Default(c)
-	role := session.Get("role")
-	wxid := session.Get("wechat_id")
-	if role.(int) != vars.RoleRootUser {
-		req.Owner = wxid.(string)
-	}
 	if ok, err := appx.BindAndValid(c, &req); !ok || err != nil {
 		resp.ToErrorResponse(errors.New("参数错误"))
 		return
+	}
+	user, err := appx.GetLoginUser(c)
+	if err != nil {
+		resp.ToErrorResponse(err)
+		return
+	}
+	if user.Role != vars.RoleRootUser {
+		req.Owner = user.WeChatId
 	}
 	pager := appx.InitPager(c)
 	list, total, err := service.NewRobotManageService(c).RobotList(req, pager)
@@ -135,14 +137,33 @@ func (ct *RobotManage) RobotView(c *gin.Context) {
 	resp.ToResponse(robot)
 }
 
+func getRobotForAction(c *gin.Context, req *dto.RobotCommonRequest) (*model.Robot, error) {
+	robot, err := appx.GetRobot(c)
+	if err != nil {
+		return nil, errors.New("参数错误")
+	}
+	// query 中的 id 已由归属中间件鉴权；body 仅在提供时用于兼容性核对。
+	req.ID = robot.ID
+	if c.Request.Body != nil && c.Request.ContentLength != 0 {
+		if err := c.ShouldBind(req); err != nil && !errors.Is(err, io.EOF) {
+			return nil, errors.New("参数错误")
+		}
+	}
+	if req.ID != robot.ID {
+		return nil, errors.New("请求中的机器人ID不一致")
+	}
+	return robot, nil
+}
+
 func (ct *RobotManage) RobotRemove(c *gin.Context) {
 	var req dto.RobotCommonRequest
 	resp := appx.NewResponse(c)
-	if ok, err := appx.BindAndValid(c, &req); !ok || err != nil {
-		resp.ToErrorResponse(errors.New("参数错误"))
+	robot, err := getRobotForAction(c, &req)
+	if err != nil {
+		resp.ToErrorResponse(err)
 		return
 	}
-	err := service.NewRobotManageService(c).RobotRemove(c, req.ID)
+	err = service.NewRobotManageService(c).RobotRemove(c, robot)
 	if err != nil {
 		resp.ToErrorResponse(err)
 		return
@@ -153,11 +174,12 @@ func (ct *RobotManage) RobotRemove(c *gin.Context) {
 func (ct *RobotManage) RobotRestartClient(c *gin.Context) {
 	var req dto.RobotCommonRequest
 	resp := appx.NewResponse(c)
-	if ok, err := appx.BindAndValid(c, &req); !ok || err != nil {
-		resp.ToErrorResponse(errors.New("参数错误"))
+	robot, err := getRobotForAction(c, &req)
+	if err != nil {
+		resp.ToErrorResponse(err)
 		return
 	}
-	err := service.NewRobotManageService(c.Request.Context()).RobotRestartClient(req.ID)
+	err = service.NewRobotManageService(c.Request.Context()).RobotRestartClient(robot)
 	if err != nil {
 		resp.ToErrorResponse(err)
 		return
@@ -168,11 +190,12 @@ func (ct *RobotManage) RobotRestartClient(c *gin.Context) {
 func (ct *RobotManage) RobotRestartServer(c *gin.Context) {
 	var req dto.RobotCommonRequest
 	resp := appx.NewResponse(c)
-	if ok, err := appx.BindAndValid(c, &req); !ok || err != nil {
-		resp.ToErrorResponse(errors.New("参数错误"))
+	robot, err := getRobotForAction(c, &req)
+	if err != nil {
+		resp.ToErrorResponse(err)
 		return
 	}
-	err := service.NewRobotManageService(c).RobotRestartServer(req.ID)
+	err = service.NewRobotManageService(c).RobotRestartServer(robot)
 	if err != nil {
 		resp.ToErrorResponse(err)
 		return
@@ -224,11 +247,12 @@ func (ct *RobotManage) RobotDockerImagePull(c *gin.Context) {
 func (ct *RobotManage) RobotStopAndRemoveClient(c *gin.Context) {
 	var req dto.RobotCommonRequest
 	resp := appx.NewResponse(c)
-	if ok, err := appx.BindAndValid(c, &req); !ok || err != nil {
-		resp.ToErrorResponse(errors.New("参数错误"))
+	robot, err := getRobotForAction(c, &req)
+	if err != nil {
+		resp.ToErrorResponse(err)
 		return
 	}
-	err := service.NewRobotManageService(c).RobotStopAndRemoveWeChatClient(c, req.ID)
+	err = service.NewRobotManageService(c).RobotStopAndRemoveWeChatClient(c, robot)
 	if err != nil {
 		resp.ToErrorResponse(err)
 		return
@@ -239,11 +263,12 @@ func (ct *RobotManage) RobotStopAndRemoveClient(c *gin.Context) {
 func (ct *RobotManage) RobotStopAndRemoveServer(c *gin.Context) {
 	var req dto.RobotCommonRequest
 	resp := appx.NewResponse(c)
-	if ok, err := appx.BindAndValid(c, &req); !ok || err != nil {
-		resp.ToErrorResponse(errors.New("参数错误"))
+	robot, err := getRobotForAction(c, &req)
+	if err != nil {
+		resp.ToErrorResponse(err)
 		return
 	}
-	err := service.NewRobotManageService(c).RobotStopAndRemoveWeChatServer(c, req.ID)
+	err = service.NewRobotManageService(c).RobotStopAndRemoveWeChatServer(c, robot)
 	if err != nil {
 		resp.ToErrorResponse(err)
 		return
@@ -254,11 +279,12 @@ func (ct *RobotManage) RobotStopAndRemoveServer(c *gin.Context) {
 func (ct *RobotManage) RobotStartClient(c *gin.Context) {
 	var req dto.RobotCommonRequest
 	resp := appx.NewResponse(c)
-	if ok, err := appx.BindAndValid(c, &req); !ok || err != nil {
-		resp.ToErrorResponse(errors.New("参数错误"))
+	robot, err := getRobotForAction(c, &req)
+	if err != nil {
+		resp.ToErrorResponse(err)
 		return
 	}
-	err := service.NewRobotManageService(c.Request.Context()).RobotStartWeChatClient(c, req.ID)
+	err = service.NewRobotManageService(c.Request.Context()).RobotStartWeChatClient(c, robot)
 	if err != nil {
 		resp.ToErrorResponse(err)
 		return
@@ -267,13 +293,14 @@ func (ct *RobotManage) RobotStartClient(c *gin.Context) {
 }
 
 func (ct *RobotManage) RobotStartServer(c *gin.Context) {
-	var req dto.RobotStartServerRequest
+	var req dto.RobotCommonRequest
 	resp := appx.NewResponse(c)
-	if ok, err := appx.BindAndValid(c, &req); !ok || err != nil {
-		resp.ToErrorResponse(errors.New("参数错误"))
+	robot, err := getRobotForAction(c, &req)
+	if err != nil {
+		resp.ToErrorResponse(err)
 		return
 	}
-	err := service.NewRobotManageService(c).RobotStartWeChatServer(c, req)
+	err = service.NewRobotManageService(c).RobotStartWeChatServer(c, robot)
 	if err != nil {
 		resp.ToErrorResponse(err)
 		return

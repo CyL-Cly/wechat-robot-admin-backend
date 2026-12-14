@@ -18,7 +18,7 @@ func NewSystemMessageService(ctx context.Context) *SystemMessageService {
 
 func (s *SystemMessageService) GetRecentMonthMessages(robot *model.Robot) ([]*dto.SystemMessage, error) {
 	var result dto.Response[[]*dto.SystemMessage]
-	_, err := resty.New().R().
+	_, err := newDownstreamRequest(s.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetResult(&result).
 		Get(robot.GetBaseURL() + "/system-messages")
@@ -30,7 +30,7 @@ func (s *SystemMessageService) GetRecentMonthMessages(robot *model.Robot) ([]*dt
 
 func (s *SystemMessageService) MarkAsReadBatch(systemMessageIDs []int64, robot *model.Robot) ([]*dto.SystemMessage, error) {
 	var result dto.Response[[]*dto.SystemMessage]
-	_, err := resty.New().R().
+	_, err := newDownstreamRequest(s.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetBody(map[string][]int64{
 			"ids": systemMessageIDs,

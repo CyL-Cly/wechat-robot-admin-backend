@@ -20,7 +20,7 @@ func NewChatRoomSettingsService(ctx context.Context) *ChatRoomSettingsService {
 
 func (sv *ChatRoomSettingsService) GetChatRoomSettings(chatRoomID string, robot *model.Robot) (resp dto.GetChatRoomSettingsResponse, err error) {
 	var result dto.Response[dto.GetChatRoomSettingsResponse]
-	_, err = resty.New().R().
+	_, err = newDownstreamRequest(sv.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetQueryParam("chat_room_id", chatRoomID).
 		SetResult(&result).
@@ -35,7 +35,7 @@ func (sv *ChatRoomSettingsService) GetChatRoomSettings(chatRoomID string, robot 
 func (sv *ChatRoomSettingsService) SaveChatRoomSettings(req dto.SaveChatRoomSettingsRequest, robot *model.Robot) error {
 	var result dto.Response[struct{}]
 	req.ID = req.ConfigID
-	_, err := resty.New().R().
+	_, err := newDownstreamRequest(sv.ctx).
 		SetHeader("Content-Type", "application/json;chartset=utf-8").
 		SetBody(req).
 		SetResult(&result).
